@@ -6,8 +6,8 @@ choices are in [NEMO_ACTIONS.md](NEMO_ACTIONS.md).
 1. **Copy File Path.** Includes install and uninstall. *Built; needs a check on a
    real Linux Mint 22.2 desktop.*
 2. **Use what Nemo already has.** Nemo includes Make Link, Move To and Copy To,
-   but hides them by default. Offer to turn them on, and restore the previous
-   settings on uninstall.
+   but hides them by default. Offer to turn them on, following the rules for
+   native settings below. *Starts after milestone 1 is confirmed.*
 3. **Simple file actions.** Make Executable, and Move into New Folder.
 4. **Menu organization.** Offer a Calypso submenu without disturbing a layout
    the user already has.
@@ -19,11 +19,24 @@ choices are in [NEMO_ACTIONS.md](NEMO_ACTIONS.md).
 
 Optional later: Copy Terminal Path, and Remove Executable Permission.
 
-## Open decisions
+## Principles
 
-- **License.** The repository needs one before others can safely reuse the code.
-- **"Create Shortcut" wording.** Nemo's own item is called "Make Link" and cannot
-  be renamed by configuration. The choice is to enable it as it is, or to add a
-  separate action with the clearer name.
-- **Submenu.** Nemo has one layout file for all actions, and the user owns it.
-  Calypso should change it only when asked.
+- **Expose before building.** Make existing Nemo features easy to find before
+  writing replacements.
+- **Long-term goals.** Menu organization, consistent wording and discoverability
+  guide every milestone, even when a first version relies on Nemo's own labels.
+- **Native settings belong to the user.** When Calypso changes one, it must:
+  - ask first, and leave settings that are already as wanted alone
+  - record the earlier state, including whether the user had ever set it
+  - on uninstall, undo only its own changes, and keep anything the user has
+    changed since
+
+## Decisions
+
+- **License:** GPL-3.0.
+- **Make Link:** enable Nemo's own item under its own name for now. "Create
+  Shortcut" is still the preferred wording, because it is clearer to people new to
+  Linux. Nemo's label cannot be changed by configuration, so this will be
+  revisited later.
+- **Submenu:** Nemo has one layout file for all actions, and the user owns it.
+  Calypso changes it only when asked.

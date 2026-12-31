@@ -64,3 +64,7 @@ uninstall.sh
 
 To contribute, start with [how Nemo Actions work](docs/NEMO_ACTIONS.md) and the
 [testing guide](docs/TESTING.md).
+
+## License
+
+Calypso is licensed under the [GNU General Public License, version 3](LICENSE).
