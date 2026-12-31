@@ -6,11 +6,20 @@ file manager in Linux Mint Cinnamon. No terminal knowledge is needed to use them
 Calypso uses Nemo's own action system. It has no background service, makes no
 changes to Nemo itself, and never needs administrator rights to install.
 
-**Status:** early development. One action works so far.
+**Status:** early development.
 
 | Action | What it does |
 | --- | --- |
 | Copy File Path | Copies the full location of the selected files or folders as text, one per line |
+
+Nemo also has useful items that it hides by default. The installer offers to show
+these:
+
+| Built-in item | What it does |
+| --- | --- |
+| Make Link | Creates a shortcut to a file or folder |
+| Move to | Moves items to a folder you choose |
+| Copy to | Copies items to a folder you choose |
 
 See the [roadmap](docs/ROADMAP.md) for what comes next.
 
@@ -27,16 +36,22 @@ cd Calypso
 Do not use `sudo`. The action appears the next time you right-click a file, with
 no need to restart Nemo. To update, run `git pull` and then `./install.sh` again.
 
-The installer adds two files and changes nothing else:
+The installer adds two files:
 
 ```text
 ~/.local/share/nemo/actions/calypso-copy-path.nemo_action
 ~/.local/share/nemo/actions/calypso/copy_path.py
 ```
 
-## Turn an action off, rename it or move it
+It then asks whether to show Nemo's hidden items. If you say yes, it saves how
+those settings were in `~/.local/state/calypso/`, so they can be put back. If you
+say no, nothing is changed, and it asks again the next time you run it.
 
-In Nemo, open **Edit > Preferences > Plugins**. Actions can be switched off there, and the
+## Change what the menu shows
+
+Nemo's built-in items are under **Edit > Preferences > Context Menus**.
+
+For actions, open **Edit > Preferences > Plugins**. Actions can be switched off there, and the
 layout editor can rename them or arrange them in submenus. Use this rather than
 editing the installed files, which are replaced when you update.
 
@@ -46,7 +61,11 @@ editing the installed files, which are replaced when you update.
 ./uninstall.sh
 ```
 
-This removes only the files listed above. If you switched off or rearranged a
+Keep the downloaded folder until then, because the script runs from it.
+
+This removes only the files listed above, and hides the built-in items again if
+Calypso was what showed them. Anything you changed yourself in the meantime stays
+as you set it. If you switched off or rearranged a
 Calypso action in Nemo, Nemo keeps that preference. It has no effect while
 Calypso is not installed.
 
@@ -56,6 +75,7 @@ Calypso is not installed.
 actions/            Files copied to Nemo's actions folder
   *.nemo_action     One file per menu item
   calypso/          Programs the menu items run
+lib/                Code shared by the scripts, and later by the settings window
 docs/               Roadmap, research and testing guide
 tests/              Automated tests
 install.sh

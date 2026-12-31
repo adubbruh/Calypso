@@ -3,11 +3,12 @@
 Each milestone is small and can be tested on its own. The reasons behind these
 choices are in [NEMO_ACTIONS.md](NEMO_ACTIONS.md).
 
-1. **Copy File Path.** Includes install and uninstall. *Built; needs a check on a
-   real Linux Mint 22.2 desktop.*
+1. **Copy File Path.** Includes install and uninstall. *Done. Confirmed on
+   Linux Mint with Nemo 6.4.5.*
 2. **Use what Nemo already has.** Nemo includes Make Link, Move To and Copy To,
    but hides them by default. Offer to turn them on, following the rules for
-   native settings below. *Starts after milestone 1 is confirmed.*
+   native settings below. *Built; needs a check on a
+   real Linux Mint desktop.*
 3. **Simple file actions.** Make Executable, and Move into New Folder.
 4. **Menu organization.** Offer a Calypso submenu without disturbing a layout
    the user already has.

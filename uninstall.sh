@@ -1,7 +1,9 @@
 #!/bin/bash
-# Remove Calypso's Nemo actions for the current user, and nothing else.
+# Remove Calypso's Nemo actions for the current user and undo its changes to
+# Nemo's settings. Nothing else is touched.
 set -euo pipefail
 
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 dest="${XDG_DATA_HOME:-$HOME/.local/share}/nemo/actions"
 files=(calypso-copy-path.nemo_action calypso/copy_path.py)
 
@@ -9,6 +11,9 @@ if [[ -n "${SUDO_USER:-}" ]]; then
     echo "Error: run this without sudo. Calypso is installed for your user only." >&2
     exit 1
 fi
+
+status=0
+/usr/bin/python3 "$root/lib/native_settings.py" restore || status=1
 
 for file in "${files[@]}"; do
     [[ -e "$dest/$file" ]] || continue
@@ -24,4 +29,8 @@ if [[ -d "$dest/calypso" ]]; then
     rmdir -- "$dest/calypso" 2>/dev/null || echo "Kept $dest/calypso: it contains other files." >&2
 fi
 
+if ((status)); then
+    echo "Calypso's files are removed, but Nemo's menu settings were not restored." >&2
+    exit 1
+fi
 echo "Calypso is uninstalled."

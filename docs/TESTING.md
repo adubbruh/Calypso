@@ -42,6 +42,21 @@ The first command should print nothing, unless the actions folder did not exist
 before. The second may show things Nemo saves by itself, such as window size, and
 a `disabled-actions` entry from step 6.
 
+### Nemo's built-in items
+
+Look at **Edit > Preferences > Context Menus** first, and note whether Make Link,
+Move to and Copy to are ticked.
+
+1. Run `./install.sh` and answer `n`. The menu should not change.
+2. Run it again and answer `y`. The three items should appear without restarting
+   Nemo.
+3. In Preferences, untick **Make Link**. Run `./install.sh` again. It should not
+   ask about it.
+4. Tick **Make Link** again, then run `./uninstall.sh`. All three should return to
+   how you noted them.
+
+Items that were already ticked at the start are not offered, and stay ticked.
+
 ## If the action does not appear
 
 Check that it is enabled in **Edit > Preferences > Plugins**. Then see what Nemo decides:

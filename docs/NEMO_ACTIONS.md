@@ -6,9 +6,8 @@ Findings are marked by how they were established:
 - **Source:** read in the Nemo 6.4.5 code, but not run.
 - **Assumed:** not confirmed.
 
-**Assumed:** Linux Mint 22.2 ships Nemo 6.4.5. It was the latest 6.4 release when
-Mint 22.2 came out in September 2025, and 6.6.0 followed in November. Check with
-`nemo --version`.
+The first real test on Linux Mint reported Nemo 6.4.5, the same version. Check yours
+with `nemo --version`.
 
 ## Capabilities and limits
 
@@ -55,6 +54,7 @@ Mint 22.2 came out in September 2025, and 6.6.0 followed in November. Check with
 
 - There is no bundle format. Only `.nemo_action` files directly inside the
   actions folder are loaded; a subfolder can hold supporting programs. (Source)
+- Nemo's own items follow their settings while Nemo is running. (Tested)
 - New and removed actions are noticed while Nemo is running. (Tested)
 - Users can switch off each action. Nemo stores this by file name in the
   `org.nemo.plugins disabled-actions` setting, so **file names must stay stable
@@ -70,8 +70,8 @@ only their names, descriptions and the copy-path code were reviewed.
 | Planned feature | Already available | Suggested approach |
 | --- | --- | --- |
 | Copy File Path | Nemo's Copy also pastes as a path in text fields, but nothing says so. Spice: `copy-path-to-clipboard@claudiux` | Built |
-| Create Shortcut | **Make Link**, hidden by default (`selection-menu-make-link`) | Enable it |
-| Move To, choose a destination | **Move To** and **Copy To** with Browse, hidden by default (`selection-menu-move-to`, `selection-menu-copy-to`) | Enable them |
+| Create Shortcut | **Make Link**, hidden by default (`selection-menu-make-link`) | Offered by the installer |
+| Move To, choose a destination | **Move To** and **Copy To** with Browse, hidden by default (`selection-menu-move-to`, `selection-menu-copy-to`) | Offered by the installer |
 | Move into a new folder | Spice: `move-into-a-new-folder@anaximeno` | Build |
 | Make Executable | A checkbox in Properties > Permissions. Spice: `make-file-executable@RutarAndriy` | Build |
 | Manage Permissions | Properties > Permissions; `show-advanced-permissions` shows more | Link to it from Inspect File |

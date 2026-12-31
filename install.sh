@@ -2,7 +2,8 @@
 # Install Calypso's Nemo actions for the current user.
 set -euo pipefail
 
-src="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/actions"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+src="$root/actions"
 dest="${XDG_DATA_HOME:-$HOME/.local/share}/nemo/actions"
 # The helper goes first: Nemo notices the action file as soon as it appears.
 files=(calypso/copy_path.py calypso-copy-path.nemo_action)
@@ -32,3 +33,9 @@ for file in "${files[@]}"; do
 done
 
 echo "Calypso is installed. Right-click a file in Nemo and choose \"Copy File Path\"."
+
+# Only ask when there is someone to answer.
+if [[ -t 0 && -t 1 ]]; then
+    /usr/bin/python3 "$root/lib/native_settings.py" offer ||
+        fail "the action works, but Nemo's hidden menu items could not be offered."
+fi

@@ -22,7 +22,7 @@ Nemo already stores all of this. From the Nemo 6.4.5 source:
 
 | Kind of item | On/off setting | Takes effect |
 | --- | --- | --- |
-| Built into Nemo | One switch per item in `org.nemo.preferences.menu-config` | Not yet tested |
+| Built into Nemo | One switch per item in `org.nemo.preferences.menu-config` | While Nemo runs |
 | Action (Calypso or other) | File name in `org.nemo.plugins disabled-actions` | While Nemo runs |
 | Extension | Name in `org.nemo.plugins disabled-extensions` | After Nemo restarts |
 
@@ -35,8 +35,9 @@ Submenus, order, custom labels and icons for actions are in
    opens and watch for changes while it is open. Calypso keeps no second list of
    what is on or off.
 2. **Calypso stores only what it needs to undo its own changes:** the earlier value
-   and the value it set. The installer and the settings application must share this
-   one record.
+   of each setting it turned on. The installer and the settings application must
+   share this one record, which `lib/native_settings.py` already keeps in
+   `~/.local/state/calypso/native-settings.json`.
 3. **Change single entries, not whole lists.** `disabled-actions` and
    `disabled-extensions` also hold the user's other choices.
 4. **Treat the layout file with care.** Keep entries Calypso does not recognize,
