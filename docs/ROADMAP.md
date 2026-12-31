@@ -17,6 +17,11 @@ choices are in [NEMO_ACTIONS.md](NEMO_ACTIONS.md).
 7. **Image tools.** First decide between Mint's `nemo-image-converter` package
    and new actions. Originals must never be overwritten without warning.
 
+**Planned component: [Calypso Settings](SETTINGS_APP.md).** One graphical window
+for managing menu items, whether they come from Nemo, Calypso or an extension. Its
+place in the order is not set. Milestones 2 and 4 lay the groundwork by changing
+Nemo's settings and layout in a way it can reuse.
+
 Optional later: Copy Terminal Path, and Remove Executable Permission.
 
 ## Principles
