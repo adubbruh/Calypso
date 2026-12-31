@@ -1,0 +1,99 @@
+# How Nemo Actions work, and what that means for Calypso
+
+Findings are marked by how they were established:
+
+- **Tested:** seen in a running Nemo 6.4.5, built from source on Ubuntu 24.04.
+- **Source:** read in the Nemo 6.4.5 code, but not run.
+- **Assumed:** not confirmed.
+
+**Assumed:** Linux Mint 22.2 ships Nemo 6.4.5. It was the latest 6.4 release when
+Mint 22.2 came out in September 2025, and 6.6.0 followed in November. Check with
+`nemo --version`.
+
+## Capabilities and limits
+
+### Submenus
+
+- An action file cannot place itself in a submenu. (Source)
+- Submenus are defined in one file, `~/.config/nemo/actions-tree.json`, normally
+  written by Nemo's layout editor. A submenu there works. (Tested)
+- That file covers every action the user has, so Calypso cannot ship its own.
+  Actions missing from the file still appear at the top level. (Source)
+- Nemo notices a layout file written in place, but not one moved into place, until
+  it restarts. (Tested)
+- Entries must use the full file name, such as `calypso-copy-path.nemo_action`.
+  Nemo's `actions-tree.md` shows `name@untracked` instead, and **that form
+  crashes Nemo 6.4.5**. (Tested) `nemo_make_action_uuid_for_path()` returns freed
+  memory for names without the `.nemo_action` ending. The same code is still in
+  the Nemo 6.7.9 source.
+
+### When an action is shown
+
+- Actions can be limited by number of items, file extension, MIME type, location,
+  file name, installed programs, D-Bus names and GSettings values. (Source)
+- There is no built-in test for permissions, such as "already executable". An
+  `exec` condition can run a program to decide, but Nemo waits for it whenever it
+  updates the menu, so it must be fast. (Source)
+- `Extensions=any` also matches desktop icons such as Computer and Trash.
+  `Extensions=dir;nodirs;` matches all real files and folders without them.
+  (Source)
+
+### Running a program
+
+- Nemo splits the command into arguments itself and does not use a shell, so a
+  file name cannot inject commands. (Tested) Wrapping the command in `bash -c`
+  would remove that protection, so Calypso must not do it.
+- Without a `Quote` setting, a file name containing a line break reaches the
+  program with a stray extra byte. `Quote=double` avoids this. (Tested)
+- Items with no local path arrive as an empty argument when quoted. (Source)
+- `Exec=<folder/program>` runs a program relative to the actions folder. That
+  folder is not quoted, so its path must not contain spaces. (Source)
+- If a program fails, Nemo shows nothing. Each action must report its own errors.
+  (Source)
+
+### Bundles and user settings
+
+- There is no bundle format. Only `.nemo_action` files directly inside the
+  actions folder are loaded; a subfolder can hold supporting programs. (Source)
+- New and removed actions are noticed while Nemo is running. (Tested)
+- Users can switch off each action. Nemo stores this by file name in the
+  `org.nemo.plugins disabled-actions` setting, so **file names must stay stable
+  between releases**. (Source)
+
+## What already exists
+
+Built-in features are from the Nemo 6.4.5 source. Spices are optional actions
+from Mint's
+[cinnamon-spices-actions](https://github.com/linuxmint/cinnamon-spices-actions);
+only their names, descriptions and the copy-path code were reviewed.
+
+| Planned feature | Already available | Suggested approach |
+| --- | --- | --- |
+| Copy File Path | Nemo's Copy also pastes as a path in text fields, but nothing says so. Spice: `copy-path-to-clipboard@claudiux` | Built |
+| Create Shortcut | **Make Link**, hidden by default (`selection-menu-make-link`) | Enable it |
+| Move To, choose a destination | **Move To** and **Copy To** with Browse, hidden by default (`selection-menu-move-to`, `selection-menu-copy-to`) | Enable them |
+| Move into a new folder | Spice: `move-into-a-new-folder@anaximeno` | Build |
+| Make Executable | A checkbox in Properties > Permissions. Spice: `make-file-executable@RutarAndriy` | Build |
+| Manage Permissions | Properties > Permissions; `show-advanced-permissions` shows more | Link to it from Inspect File |
+| Inspect File | Properties covers type, size, dates and link target | Build, adding what is missing |
+| Analyze Folder Size | Properties counts total size, without a breakdown | Look for an existing tool first |
+| Add to Application Menu | Spice: `quick-desktop-entry@yfabrik` | Build |
+| Troubleshoot Launch | Nothing found | Build |
+| Rotate, Resize Image | The `nemo-image-converter` extension | Reuse it if possible |
+| Convert Image | Spice: `convert-image-format@el-amine-404` | Decide later |
+
+The existing copy-path Spice was not reused because it needs `xclip` and passes
+file names through `bash -c`.
+
+## Design of Copy File Path
+
+- **Python and GTK 3**, as preferred for the project. No extra packages should be
+  needed, because Mint's own Nemo layout editor uses the same libraries.
+- **Clipboard:** on X11, copied text normally disappears when its program exits.
+  The helper hands the text to Cinnamon's clipboard manager and exits. If there is
+  no manager, it waits until something else is copied. (Both tested)
+- **Wayland:** Cinnamon's Wayland session is experimental and was not tested.
+  Copying may not work there. (Assumed)
+- **File names:** Calypso's files start with `calypso-` or sit in `calypso/`, and
+  contain a marker line. The scripts refuse to replace or remove any file without
+  that marker.

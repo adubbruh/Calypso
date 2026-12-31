@@ -1,0 +1,12 @@
+# Installed by Calypso
+[Nemo Action]
+Name=Copy File Path
+Comment=Copy the full location of the selected items as text, one per line
+Exec=<calypso/copy_path.py %F>
+Icon-Name=edit-copy-symbolic
+Selection=notnone
+# Any file or folder. Unlike "any", this leaves out desktop icons such as
+# Computer and Trash, which have no path to copy.
+Extensions=dir;nodirs;
+# Nemo's unquoted mode corrupts file names that contain a line break.
+Quote=double
