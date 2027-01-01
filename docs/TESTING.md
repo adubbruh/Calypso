@@ -63,6 +63,29 @@ Use copies of files you do not need.
 2. Right-click it again. The action should be gone.
 3. Right-click a photo or document. The action should not appear.
 
+### Add to Application Menu
+
+Use an AppImage such as Audacity, in a folder with a space in its name. If Audacity
+is already installed another way, the suggested name is "Audacity (AppImage)".
+
+1. Right-click it and choose **Add to Application Menu...**. The name, icon and
+   category should be filled in. If not, check that `squashfs-tools` is installed.
+2. If it cannot run yet, **Allow this file to run as a program** should be shown.
+   Untick it: the button should be disabled, with an explanation.
+3. Tick the desktop shortcut and choose **Add to Menu**. A message should say where
+   to find it.
+4. Without logging out, open the Cinnamon menu and search for it. Start it from the
+   menu, then from the desktop.
+5. Repeat step 1. It should offer to replace the entry. Click the icon, choose
+   another one from the list, and replace it. Do this again with a picture file,
+   using **Browse**.
+6. Type the name of another installed program, such as `Calculator`. The button
+   should be disabled.
+7. Right-click a photo. The action should not appear.
+8. To clean up, delete the desktop shortcut,
+   `~/.local/share/applications/calypso-*.desktop` and
+   `~/.local/share/icons/calypso-*.png`.
+
 ### Nemo's built-in items
 
 Look at **Edit > Preferences > Context Menus** first, and note whether Make Link,

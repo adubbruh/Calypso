@@ -1,0 +1,10 @@
+# Installed by Calypso
+[Nemo Action]
+Name=Add to Application Menu...
+Comment=Make this AppImage available from the application menu
+Exec=<calypso/add_to_menu.py %X %F>
+Icon-Name=list-add-symbolic
+Selection=s
+Extensions=.appimage;
+Mimetypes=application/vnd.appimage;application/x-iso9660-appimage;
+Quote=double

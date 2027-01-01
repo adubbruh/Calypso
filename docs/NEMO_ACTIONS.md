@@ -74,16 +74,53 @@ only their names, descriptions and the copy-path code were reviewed.
 | Move To, choose a destination | **Move To** and **Copy To** with Browse, hidden by default (`selection-menu-move-to`, `selection-menu-copy-to`) | Offered by the installer |
 | Move into a new folder | Spice: `move-into-a-new-folder@anaximeno` | Built |
 | Make Executable | A checkbox in Properties > Permissions. Spice: `make-file-executable@RutarAndriy` | Built |
-| Manage Permissions | Properties > Permissions; `show-advanced-permissions` shows more | Link to it from Inspect File |
-| Inspect File | Properties covers type, size, dates and link target | Build, adding what is missing |
+| Manage Permissions | Properties > Permissions; `show-advanced-permissions` shows more | Use Nemo's |
+| Inspect File | Properties covers type, size, dates and link target | Postponed |
 | Analyze Folder Size | Properties counts total size, without a breakdown | Look for an existing tool first |
-| Add to Application Menu | Spice: `quick-desktop-entry@yfabrik` | Build |
+| Add to Application Menu | Spice: `quick-desktop-entry@yfabrik` | Built, for AppImages |
 | Troubleshoot Launch | Nothing found | Build |
 | Rotate, Resize Image | The `nemo-image-converter` extension | Reuse it if possible |
 | Convert Image | Spice: `convert-image-format@el-amine-404` | Decide later |
 
 The existing copy-path Spice was not reused because it needs `xclip` and passes
 file names through `bash -c`.
+
+## Design of Add to Application Menu
+
+**Reading the AppImage**
+
+- **It is never run.** `--appimage-extract` would execute the file. Calypso finds the
+  embedded file system from the file's header and reads single files with
+  `unsquashfs`, with limits on time and size. Mint's AppImage thumbnailer uses the
+  same tool. (Tested with Audacity 3.7.5)
+- An AppImage can contain several launchers. Audacity has one that is hidden and
+  only handles links, so hidden ones are skipped. (Tested)
+- Without `unsquashfs`, or for the older type 1 format, the name comes from the file
+  name and the icon is a generic one.
+
+**The entry**
+
+- It is a standard `.desktop` file in `~/.local/share/applications`. The icon is
+  copied to `~/.local/share/icons`.
+- The AppImage's own start command and file types are not copied. The command refers
+  to files inside the AppImage, and the file types could change which program opens
+  the user's documents.
+- GLib refuses a program path that contains `%`, so those are started through `env`.
+  (Tested)
+- **Duplicates:** an entry counts as existing if it has the same name or runs the
+  same file. Calypso replaces only its own entries.
+- **Appearing without a restart:** Cinnamon's menu library reports new entries at
+  once, but not if `~/.local/share/applications` did not exist at login. (Tested with
+  the library, not in Cinnamon) The success message says so when that applies.
+
+**Choosing an icon** uses the same XApp button as Cinnamon's launcher editor. XApp
+2.8.2, in Ubuntu 24.04, cannot open picture files because of a bug fixed in 2.8.3.
+Mint supplies its own newer version. (Assumed) The button crashes if it is destroyed
+after use, so the window is only hidden. (Tested with 2.8.2)
+
+**Other programs** are left out for now. Most scripts need a choice about opening a
+terminal, and many programs need other files next to them. The code that creates
+entries does not depend on AppImages.
 
 ## Design of Move into New Folder
 

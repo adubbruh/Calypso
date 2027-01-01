@@ -3,14 +3,16 @@
 import importlib.util
 import os
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from gi.repository import Gio
+from gi.repository import Gio, GLib
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parent.parent
@@ -29,6 +31,8 @@ def load(path):
 sys.path.insert(0, str(ROOT / "actions/calypso"))  # As when Nemo runs them.
 copy_path = load(ROOT / "actions" / HELPER)
 make_executable = load(ROOT / "actions/calypso/make_executable.py")
+appimage = load(ROOT / "actions/calypso/appimage.py")
+menu_entry = load(ROOT / "actions/calypso/menu_entry.py")
 mover = load(ROOT / "actions/calypso/move_to_new_folder.py")
 native = load(ROOT / "lib/native_settings.py")
 
@@ -379,6 +383,245 @@ class MoveBetweenDrives(MoveItems):
         self.assertEqual([path for path, _ in outcome.failed], [locked])
         self.assertEqual([p.name for p in new.iterdir()], ["dir"])
         self.assertTrue((Path(folder) / "inner.txt").exists())
+
+
+LAUNCHER = """[Desktop Entry]
+Type=Application
+Name=Test App
+Comment=Testing
+Exec=env A=B test-app %F
+Icon=test
+Categories=Audio;AudioVideo;
+StartupWMClass=TestApp
+"""
+SVG = b"""<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24">
+<rect width="24" height="24" fill="red"/></svg>"""
+
+
+class AppImageCase(TreeCase):
+    def make_appimage(self, files, name="test-1.0.AppImage"):
+        """Build a minimal AppImage. It is not executable."""
+        root = self.folder(None)
+        for file, content in files.items():
+            path = root / file
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if isinstance(content, Path):
+                path.symlink_to(content)
+            else:
+                path.write_bytes(content)
+        image = root / "image.squashfs"
+        subprocess.run(
+            ["mksquashfs", root, image, "-quiet", "-no-progress", "-e", image.name],
+            check=True,
+            stdout=subprocess.DEVNULL,
+        )
+        header = bytearray(64)
+        header[:6] = b"\x7fELF\x02\x01"
+        struct.pack_into("<Q", header, 40, 64)
+        target = self.src / name
+        target.write_bytes(bytes(header) + image.read_bytes())
+        return str(target)
+
+
+@unittest.skipUnless(shutil.which("mksquashfs"), "needs squashfs-tools")
+class ReadAppImage(AppImageCase):
+    def test_details_through_links_and_hidden_launchers(self):
+        path = self.make_appimage(
+            {
+                "a.desktop": (LAUNCHER + "NoDisplay=true\n")
+                .replace("Test App", "Wrong")
+                .encode(),
+                "b.desktop": Path("usr/share/b.desktop"),
+                "usr/share/b.desktop": LAUNCHER.encode(),
+                ".DirIcon": Path("usr/test.svg"),
+                "usr/test.svg": SVG,
+            }
+        )
+        details = appimage.read(path)
+        self.assertEqual(details.name, "Test App")
+        self.assertEqual(details.categories, ["Audio", "AudioVideo"])
+        self.assertEqual(details.field_code, "%F")
+        self.assertEqual(details.fields["StartupWMClass"], "TestApp")
+        self.assertEqual(details.icon, SVG)
+
+    def test_icon_named_by_launcher(self):
+        path = self.make_appimage({"t.desktop": LAUNCHER.encode(), "test.svg": SVG})
+        self.assertEqual(appimage.read(path).icon, SVG)
+
+    def test_links_cannot_reach_outside(self):
+        path = self.make_appimage(
+            {".DirIcon": Path("/etc/passwd"), "x.desktop": Path("../../etc/passwd")}
+        )
+        details = appimage.read(path)
+        self.assertEqual((details.name, details.icon), ("Test", None))
+
+    def test_oversized_content_is_ignored(self):
+        path = self.make_appimage({".DirIcon": bytes(appimage.SIZE_LIMIT + 1)})
+        self.assertIsNone(appimage.read(path).icon)
+
+    def test_damaged_files_fall_back_to_the_file_name(self):
+        good = Path(self.make_appimage({"t.desktop": LAUNCHER.encode()})).read_bytes()
+        for data in (b"", b"\x7fELF", good[:200], good[:64] + b"hsqs" + b"\xff" * 900):
+            path = self.src / "my-app-2.0.AppImage"
+            path.write_bytes(data)
+            self.assertEqual(appimage.read(str(path)).name, "My app")
+
+    def test_without_squashfs_tools(self):
+        path = self.make_appimage({"t.desktop": LAUNCHER.encode()})
+        with mock.patch.object(appimage.shutil, "which", return_value=None):
+            self.assertEqual(appimage.read(path).name, "Test")
+
+    def test_names_from_files(self):
+        for file, name in {
+            "audacity-linux-3.7.5-x64-22.04.AppImage": "Audacity",
+            "Some_Tool-x86_64.appimage": "Some Tool",
+            "2048.AppImage": "2048",
+        }.items():
+            self.assertEqual(appimage.name_from_file("/x/" + file), name)
+
+
+class MenuEntries(TreeCase):
+    def setUp(self):
+        super().setUp()
+        self.data = self.src / "data"
+        self.system = self.src / "system"
+        self.desktop = self.src / "Desktop"
+        self.desktop.mkdir()
+        for patch in (
+            mock.patch.object(
+                menu_entry.GLib, "get_user_data_dir", lambda: str(self.data)
+            ),
+            mock.patch.object(
+                menu_entry.GLib, "get_system_data_dirs", lambda: [str(self.system)]
+            ),
+            mock.patch.object(
+                menu_entry.GLib, "get_user_special_dir", lambda _: str(self.desktop)
+            ),
+        ):
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.image = self.src / "picture.svg"
+        self.image.write_bytes(SVG)
+        (self.app,) = self.make("app")
+        os.chmod(self.app, 0o755)
+
+    def add(self, name="App", path=None, icon=None, replace=None, **details):
+        return menu_entry.add(
+            name,
+            path or self.app,
+            icon or str(self.image),
+            ["Utility"],
+            appimage.Details(name, **details),
+            replace,
+        )
+
+    def system_entry(self, text, name="other.desktop"):
+        path = self.system / "applications" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("[Desktop Entry]\nType=Application\n" + text)
+
+    def find(self, name, path):
+        return menu_entry.find_existing(name, path, menu_entry.menu_entries())
+
+    def test_launching_awkward_paths(self):
+        for number, name in enumerate(
+            ["a b", "100% %F", "q\"$(id)`id`'\\;&|é", "=x", "new\nline", "-dash #"]
+        ):
+            program, output = self.src / name, self.src / f"out{number}"
+            program.write_text(f'#!/bin/sh\nprintf "%s|%s" "$0" "$1" > {output}.tmp\n'
+                               f"mv {output}.tmp {output}\n")
+            program.chmod(0o755)
+            entry = self.add(f"App {number}", str(program), field_code="%F")
+            launcher = Gio.DesktopAppInfo.new_from_filename(str(entry))
+            launcher.launch([Gio.File.new_for_path(self.app)], None)
+            for _ in range(100):
+                if output.exists():
+                    break
+                time.sleep(0.05)
+            self.assertEqual(output.read_text(), f"{program}|{self.app}")
+            self.assertEqual(self.find("?", str(program))[0].path, entry)
+
+    def test_untrusted_text_cannot_add_lines(self):
+        entry = self.add("Bad\nExec=evil", fields={"Comment": "x\nExec=evil"})
+        lines = entry.read_text().splitlines()
+        self.assertEqual([x for x in lines if x.startswith("Exec=")], [f'Exec="{self.app}"'])
+
+    @unittest.skipUnless(shutil.which("desktop-file-validate"), "no validator")
+    def test_entry_is_valid(self):
+        entry = self.add(fields={"Comment": "Hello", "Keywords": "a;b;"}, field_code="%F")
+        result = subprocess.run(
+            ["desktop-file-validate", entry], capture_output=True, text=True
+        )
+        self.assertNotIn("error", result.stdout)
+
+    def test_icon_is_copied_as_png(self):
+        entry = menu_entry.read_entry(self.add())
+        self.image.unlink()
+        self.assertTrue(Path(entry.icon).read_bytes().startswith(b"\x89PNG"))
+
+    def test_replacing_keeps_the_file_and_removes_the_old_icon(self):
+        first = menu_entry.read_entry(self.add())
+        self.image.write_bytes(SVG.replace(b"red", b"blue"))
+        (new,) = self.make("app2")
+        os.chmod(new, 0o755)
+        found, problem = self.find("app", new)
+        self.assertEqual((found.path, problem), (first.path, ""))
+        second = menu_entry.read_entry(self.add(path=new, replace=found))
+        self.assertEqual(second.path, first.path)
+        self.assertEqual(second.command, os.path.realpath(new))
+        self.assertFalse(Path(first.icon).exists())
+        self.assertTrue(Path(second.icon).exists())
+        self.assertEqual(len(menu_entry.menu_entries()), 1)
+
+    def test_other_programs_entries_are_never_replaced(self):
+        self.system_entry(f"Name=Theirs\nExec=env A=B '{self.app}' %U\n")
+        self.assertIn("already in the menu as “Theirs”", self.find("New", self.app)[1])
+        self.assertIn("another name", self.find("theirs", "/other")[1])
+        self.assertEqual(self.find("New", "/other"), (None, ""))
+
+    def test_entries_the_menu_hides_do_not_count(self):
+        for extra in ("NoDisplay=true", "Hidden=true", "OnlyShowIn=KDE;"):
+            self.system_entry(f"Name=X\nExec=true\n{extra}\n")
+            self.assertEqual(menu_entry.menu_entries(), [])
+
+    def test_failed_entry_leaves_nothing_behind(self):
+        os.chmod(self.app, 0o644)  # not a program, so the desktop refuses it
+        with self.assertRaises(OSError):
+            self.add()
+        self.assertEqual([p for p in self.data.rglob("*") if p.is_file()], [])
+
+    def test_bad_icon_is_an_error(self):
+        self.image.write_bytes(b"not an image")
+        with self.assertRaises(GLib.Error):
+            self.add()
+
+    def test_desktop_shortcut(self):
+        entry = self.add("A/B")
+        foreign = self.desktop / "A-B.desktop"
+        foreign.write_text("mine")
+        for _ in range(2):  # the second time replaces our own shortcut
+            shortcut = menu_entry.add_desktop_shortcut(entry, "A/B")
+            self.assertEqual(shortcut.name, "A-B 2.desktop")
+            self.assertTrue(os.access(shortcut, os.X_OK))
+        self.assertEqual(foreign.read_text(), "mine")
+
+    def test_replacing_updates_desktop_shortcuts(self):
+        first = self.add()
+        shortcut = menu_entry.add_desktop_shortcut(first, "App")
+        old = menu_entry.read_entry(first)
+        (new,) = self.make("app2")
+        os.chmod(new, 0o755)
+        second = self.add(path=new, replace=old)
+        self.assertTrue(menu_entry.update_desktop_shortcuts(old, second))
+        self.assertEqual(menu_entry.read_entry(shortcut).command, os.path.realpath(new))
+        self.assertFalse(menu_entry.update_desktop_shortcuts(old, second))
+
+    def test_categories(self):
+        detected = ["Audio", "AudioVideo"]
+        self.assertEqual(menu_entry.category_from(detected), "Multimedia")
+        self.assertEqual(menu_entry.categories_for("Multimedia", detected), detected)
+        self.assertEqual(menu_entry.categories_for("Games", detected), ["Game"])
+        self.assertEqual(menu_entry.categories_for("Other", detected), [])
 
 
 if __name__ == "__main__":

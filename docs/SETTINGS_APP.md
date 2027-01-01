@@ -58,6 +58,9 @@ Submenus, order, custom labels and icons for actions are in
 - Keep action file names stable, because Nemo's settings refer to them.
 - Keep code that changes settings separate from the command-line scripts, starting
   with milestone 2, so the application can reuse it. Write it in Python.
+- `actions/calypso/menu_entry.py` has no window of its own, so the application
+  could use it to list, replace or remove the menu entries Calypso created. They
+  contain `X-Calypso=true`.
 - Do not build anything else for the application in advance.
 
 ## Open questions

@@ -11,11 +11,8 @@ import shutil
 import sys
 import threading
 
-import gi
-from dialogs import NO_PATH, show_error
-
-gi.require_version("GdkX11", "3.0")
-from gi.repository import Gdk, GdkX11, Gio, GLib, Gtk, Pango  # noqa: E402
+from dialogs import NO_PATH, FormDialog, attach_to_window, show_error
+from gi.repository import Gio, GLib, Gtk, Pango
 
 TITLE = "Move into New Folder"
 
@@ -247,9 +244,9 @@ def describe(outcome):
 # Window
 
 
-class MoveDialog(Gtk.Dialog):
+class MoveDialog(FormDialog):
     def __init__(self, paths):
-        super().__init__(title=TITLE, resizable=False, icon_name="folder-new")
+        super().__init__(TITLE, "folder-new", "Create & _Move")
         self.paths = paths
         self.current = current_folder(paths)
         self.chosen = self.current
@@ -258,15 +255,6 @@ class MoveDialog(Gtk.Dialog):
         self.outcome = None
         self.error = None
 
-        self.cancel = self.add_button("_Cancel", Gtk.ResponseType.CANCEL)
-        self.create = self.add_button("Create & _Move", Gtk.ResponseType.OK)
-        self.create.get_style_context().add_class("suggested-action")
-        self.set_default_response(Gtk.ResponseType.OK)
-        self.set_border_width(6)
-
-        self.form = Gtk.Grid(
-            row_spacing=6, column_spacing=12, border_width=6, width_request=420
-        )
         if len(paths) == 1:
             subject = f"“{display(os.path.basename(paths[0]))}”"
         else:
@@ -278,11 +266,7 @@ class MoveDialog(Gtk.Dialog):
         self.name = Gtk.Entry(
             activates_default=True, hexpand=True, truncate_multiline=True
         )
-        name_label = Gtk.Label(
-            label="Folder _name:", use_underline=True, mnemonic_widget=self.name
-        )
-        self.form.attach(name_label, 0, 1, 1, 1)
-        self.form.attach(self.name, 1, 1, 1, 1)
+        self.add_row(1, "Folder _name:", self.name)
 
         self.in_current = Gtk.CheckButton(
             label="Create in current _folder",
@@ -310,15 +294,9 @@ class MoveDialog(Gtk.Dialog):
         )
         self.form.attach(self.revealer, 1, 3, 1, 1)
 
-        preview_label = Gtk.Label(label="New folder:", halign=Gtk.Align.END)
-        self.preview = self.label("")
-        self.preview.get_style_context().add_class("dim-label")
-        self.form.attach(preview_label, 0, 4, 1, 1)
-        self.form.attach(self.preview, 1, 4, 1, 1)
-
-        # Always takes up a line, so the window does not jump while typing.
-        self.message = self.label("")
-        self.form.attach(self.message, 1, 5, 1, 1)
+        self.preview = self.path_label()
+        self.add_row(4, "New folder:", self.preview)
+        self.add_row(5, "", self.message)
 
         self.progress = Gtk.ProgressBar(
             show_text=True, ellipsize=Pango.EllipsizeMode.MIDDLE, margin=6
@@ -326,7 +304,6 @@ class MoveDialog(Gtk.Dialog):
         self.progress.set_no_show_all(True)
 
         content = self.get_content_area()
-        content.add(self.form)
         content.add(self.progress)
         content.show_all()
 
@@ -334,19 +311,8 @@ class MoveDialog(Gtk.Dialog):
         self.in_current.connect("toggled", self.on_toggled)
         self.picker.connect("file-set", self.on_picked)
         self.connect("response", self.on_response)
-        self.connect("delete-event", lambda *_: True)  # Handled as a response.
         self.update()
         self.name.grab_focus()
-
-    @staticmethod
-    def label(text):
-        return Gtk.Label(
-            label=text,
-            xalign=0,
-            ellipsize=Pango.EllipsizeMode.MIDDLE,
-            width_chars=52,  # Fixed, so the window does not resize while typing.
-            max_width_chars=52,
-        )
 
     def destination(self):
         return self.current if self.in_current.get_active() else self.chosen
@@ -368,12 +334,8 @@ class MoveDialog(Gtk.Dialog):
         path = "" if destination is None else os.path.join(destination, name)
         self.preview.set_text(display(path))
         self.preview.set_tooltip_text(display(path))
-        self.message.set_text(message)
-        style = self.message.get_style_context()
-        style.remove_class("error")
-        if message and not allowed:
-            style.add_class("error")
-        self.create.set_sensitive(allowed)
+        self.set_message(message, not allowed)
+        self.accept.set_sensitive(allowed)
 
     def on_response(self, _dialog, response):
         if self.moving:
@@ -387,18 +349,17 @@ class MoveDialog(Gtk.Dialog):
     def start(self):
         # Things may have changed on disk since the last key press.
         self.update()
-        if not self.create.get_sensitive():
+        if not self.accept.get_sensitive():
             return
         folder = os.path.join(self.destination(), self.folder_name())
         try:
             os.mkdir(folder)  # Fails if anything is already there.
         except OSError as error:
-            self.message.set_text(f"Could not create the folder: {reason(error)}")
-            self.message.get_style_context().add_class("error")
+            self.set_message(f"Could not create the folder: {reason(error)}", True)
             return
         self.moving = True
         self.form.set_sensitive(False)
-        self.create.set_sensitive(False)
+        self.accept.set_sensitive(False)
         self.cancel.set_label("_Stop")
         # Most moves are instant, so do not flash a progress bar.
         GLib.timeout_add(300, self.progress.show)
@@ -421,19 +382,6 @@ class MoveDialog(Gtk.Dialog):
         self.progress.set_fraction(index / total)
         name = display(os.path.basename(path))
         self.progress.set_text(f"Moving {index + 1} of {total}: {name}")
-
-
-def attach_to_window(dialog, xid):
-    """Keep the dialog above Nemo's window. Only possible on X11."""
-    display_ = Gdk.Display.get_default()
-    if not xid.isdigit() or xid == "0":
-        return
-    if not isinstance(display_, GdkX11.X11Display):
-        return
-    window = GdkX11.X11Window.foreign_new_for_display(display_, int(xid))
-    if window is not None:
-        dialog.realize()
-        dialog.get_window().set_transient_for(window)
 
 
 def show_outcome(outcome, xid):
@@ -469,7 +417,7 @@ def main():
         print(f"{TITLE} needs a graphical session.", file=sys.stderr)
         return 1
     if not paths or not all(paths):
-        show_error(TITLE, "Could not move the selection", NO_PATH)
+        show_error(TITLE, "Could not move the selection", NO_PATH, xid)
         return 1
     dialog = MoveDialog(without_nested(paths))
     attach_to_window(dialog, xid)
@@ -477,7 +425,7 @@ def main():
     Gtk.main()
     dialog.destroy()
     if dialog.error:
-        show_error(TITLE, "The move did not finish", dialog.error)
+        show_error(TITLE, "The move did not finish", dialog.error, xid)
         return 1
     if dialog.outcome and not dialog.outcome.complete:
         show_outcome(dialog.outcome, xid)

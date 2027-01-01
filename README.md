@@ -13,10 +13,17 @@ changes to Nemo itself, and never needs administrator rights to install.
 | Copy File Path | Copies the full location of the selected files or folders as text, one per line |
 | Move into New Folder | Asks for a folder name, creates the folder and moves the selected items into it |
 | Make Executable | Allows a script, AppImage or other program to run. Shown only for such files, and only if they cannot run yet |
+| Add to Application Menu | Adds an AppImage to the application menu, with its name, icon and category filled in. Can also create a desktop shortcut |
 
 Move into New Folder never merges with or replaces anything that already exists.
 If some items cannot be moved, it lists which were moved and which were not. Nemo's
 **Undo** does not cover it.
+
+Add to Application Menu reads the AppImage without running it, and leaves it where
+it is. Detecting the name and icon needs the `squashfs-tools` package. Without it,
+the name is guessed from the file name. Adding a newer version under the same name
+replaces the earlier entry. To remove an entry, delete its file from
+`~/.local/share/applications/`; the names start with `calypso-`.
 
 Nemo also has useful items that it hides by default. The installer offers to show
 these:
@@ -71,7 +78,8 @@ Keep the downloaded folder until then, because the script runs from it.
 
 This removes only the files listed above, and hides the built-in items again if
 Calypso was what showed them. Anything you changed yourself in the meantime stays
-as you set it. If you switched off or rearranged a
+as you set it. Application menu entries and desktop shortcuts you created also
+stay, and keep working. If you switched off or rearranged a
 Calypso action in Nemo, Nemo keeps that preference. It has no effect while
 Calypso is not installed.
 
