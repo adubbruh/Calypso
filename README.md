@@ -11,6 +11,12 @@ changes to Nemo itself, and never needs administrator rights to install.
 | Action | What it does |
 | --- | --- |
 | Copy File Path | Copies the full location of the selected files or folders as text, one per line |
+| Move into New Folder | Asks for a folder name, creates the folder and moves the selected items into it |
+| Make Executable | Allows a script, AppImage or other program to run. Shown only for such files, and only if they cannot run yet |
+
+Move into New Folder never merges with or replaces anything that already exists.
+If some items cannot be moved, it lists which were moved and which were not. Nemo's
+**Undo** does not cover it.
 
 Nemo also has useful items that it hides by default. The installer offers to show
 these:
@@ -36,11 +42,11 @@ cd Calypso
 Do not use `sudo`. The action appears the next time you right-click a file, with
 no need to restart Nemo. To update, run `git pull` and then `./install.sh` again.
 
-The installer adds two files:
+The installer adds these files:
 
 ```text
-~/.local/share/nemo/actions/calypso-copy-path.nemo_action
-~/.local/share/nemo/actions/calypso/copy_path.py
+~/.local/share/nemo/actions/calypso-*.nemo_action
+~/.local/share/nemo/actions/calypso/*.py
 ```
 
 It then asks whether to show Nemo's hidden items. If you say yes, it saves how

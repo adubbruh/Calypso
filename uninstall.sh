@@ -4,8 +4,10 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+src="$root/actions"
 dest="${XDG_DATA_HOME:-$HOME/.local/share}/nemo/actions"
-files=(calypso-copy-path.nemo_action calypso/copy_path.py)
+cd "$src"
+files=(*.nemo_action calypso/*.py)
 
 if [[ -n "${SUDO_USER:-}" ]]; then
     echo "Error: run this without sudo. Calypso is installed for your user only." >&2

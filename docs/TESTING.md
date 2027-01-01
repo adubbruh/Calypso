@@ -42,6 +42,27 @@ The first command should print nothing, unless the actions folder did not exist
 before. The second may show things Nemo saves by itself, such as window size, and
 a `disabled-actions` entry from step 6.
 
+### Move into New Folder
+
+Use copies of files you do not need.
+
+1. Select several files and a folder, and choose **Move into New Folder...**. Type a
+   name and press Enter, without using the mouse. The items should be in the new
+   folder.
+2. Type the name of something that already exists. The button should be disabled,
+   with an explanation.
+3. Untick **Create in current folder** and choose another location. The path shown
+   should follow.
+4. Press Escape. Nothing should change.
+5. Move a large file to a USB drive this way. A progress bar should appear. Press
+   **Stop**: the original should still be there, and a list should say so.
+
+### Make Executable
+
+1. Right-click a shell script that cannot run yet, and choose **Make Executable**.
+2. Right-click it again. The action should be gone.
+3. Right-click a photo or document. The action should not appear.
+
 ### Nemo's built-in items
 
 Look at **Edit > Preferences > Context Menus** first, and note whether Make Link,

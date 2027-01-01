@@ -72,8 +72,8 @@ only their names, descriptions and the copy-path code were reviewed.
 | Copy File Path | Nemo's Copy also pastes as a path in text fields, but nothing says so. Spice: `copy-path-to-clipboard@claudiux` | Built |
 | Create Shortcut | **Make Link**, hidden by default (`selection-menu-make-link`) | Offered by the installer |
 | Move To, choose a destination | **Move To** and **Copy To** with Browse, hidden by default (`selection-menu-move-to`, `selection-menu-copy-to`) | Offered by the installer |
-| Move into a new folder | Spice: `move-into-a-new-folder@anaximeno` | Build |
-| Make Executable | A checkbox in Properties > Permissions. Spice: `make-file-executable@RutarAndriy` | Build |
+| Move into a new folder | Spice: `move-into-a-new-folder@anaximeno` | Built |
+| Make Executable | A checkbox in Properties > Permissions. Spice: `make-file-executable@RutarAndriy` | Built |
 | Manage Permissions | Properties > Permissions; `show-advanced-permissions` shows more | Link to it from Inspect File |
 | Inspect File | Properties covers type, size, dates and link target | Build, adding what is missing |
 | Analyze Folder Size | Properties counts total size, without a breakdown | Look for an existing tool first |
@@ -84,6 +84,27 @@ only their names, descriptions and the copy-path code were reviewed.
 
 The existing copy-path Spice was not reused because it needs `xclip` and passes
 file names through `bash -c`.
+
+## Design of Move into New Folder
+
+- **Calypso moves the files itself.** Nemo offers `MoveURIs` over D-Bus, which would
+  bring Nemo's progress window and Undo. But it does not report which items were
+  moved, and its conflict prompt offers to merge or replace. (Source) The price is
+  that Undo does not cover these moves.
+- **Nothing is overwritten.** The folder is created in a way that fails if the name
+  is taken, and two selected items with the same name are not both moved.
+- **Between drives,** each item is copied in full before its original is removed. If
+  the copy fails or is stopped, the partial copy is deleted and the original stays.
+  (Tested)
+- **"Current folder"** is the folder that holds the selected items. If they come from
+  different folders, as in search results, a location must be chosen.
+
+## Design of Make Executable
+
+- Shown for file types that count as programs, and hidden by an `exec` condition if
+  the file can already run. (Tested) Windows programs are left out by file name.
+- It allows running for everyone who can read the file, and checks that the change
+  took effect, because some drives ignore it.
 
 ## Design of Copy File Path
 

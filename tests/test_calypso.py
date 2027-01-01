@@ -2,6 +2,7 @@
 
 import importlib.util
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -25,7 +26,10 @@ def load(path):
     return module
 
 
+sys.path.insert(0, str(ROOT / "actions/calypso"))  # As when Nemo runs them.
 copy_path = load(ROOT / "actions" / HELPER)
+make_executable = load(ROOT / "actions/calypso/make_executable.py")
+mover = load(ROOT / "actions/calypso/move_to_new_folder.py")
 native = load(ROOT / "lib/native_settings.py")
 
 
@@ -81,7 +85,10 @@ class Installer(unittest.TestCase):
         for _ in range(2):  # installing twice is fine
             self.assertEqual(self.run_script("install.sh").returncode, 0)
         self.assertTrue(os.access(self.actions / HELPER, os.X_OK))
-        self.assertTrue((self.actions / ACTION).is_file())
+        sources = [p for p in (ROOT / "actions").rglob("*.*") if p.is_file()]
+        for source in sources:
+            installed = self.actions / source.relative_to(ROOT / "actions")
+            self.assertEqual(installed.read_bytes(), source.read_bytes())
         for _ in range(2):
             self.assertEqual(self.run_script("uninstall.sh").returncode, 0)
         self.assertEqual(self.snapshot(), before)
@@ -176,6 +183,202 @@ class NativeSettings(unittest.TestCase):
             native.restore(self.settings, self.record)
         self.assertEqual(self.values(), [True] * 3)
         self.assertTrue(self.record.exists())
+
+
+class MakeExecutable(unittest.TestCase):
+    def test_only_readers_can_run_it(self):
+        with tempfile.NamedTemporaryFile() as file:
+            for before, after in ((0o644, 0o755), (0o600, 0o700), (0o640, 0o750)):
+                os.chmod(file.name, before)
+                make_executable.make_executable(file.name)
+                self.assertEqual(os.stat(file.name).st_mode & 0o777, after)
+
+    def test_ignored_change_is_an_error(self):
+        with tempfile.NamedTemporaryFile() as file, mock.patch("os.chmod"):
+            with self.assertRaisesRegex(OSError, "does not support"):
+                make_executable.make_executable(file.name)
+
+
+class TreeCase(unittest.TestCase):
+    def setUp(self):
+        self.src = self.folder(None)
+
+    def folder(self, parent):
+        path = Path(tempfile.mkdtemp(dir=parent))
+
+        def remove():
+            for folder, _folders, _files in os.walk(path):
+                os.chmod(folder, 0o700)
+            shutil.rmtree(path)
+
+        self.addCleanup(remove)
+        return path
+
+    def make(self, *names):
+        """Create files, or folders holding one file for names ending in /."""
+        paths = []
+        for name in names:
+            path = self.src / name
+            if name.endswith("/"):
+                path.mkdir(parents=True)
+                (path / "inner.txt").write_text("inner")
+            else:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(name)
+            paths.append(str(path))
+        return paths
+
+    def move(self, paths, parent=None, cancellable=None):
+        folder = (parent or self.src) / "new"
+        folder.mkdir()
+        return mover.move_items(
+            paths, str(folder), cancellable or Gio.Cancellable()
+        ), folder
+
+
+class CheckName(TreeCase):
+    def check(self, name, destination=None, paths=()):
+        return mover.check(name, destination or str(self.src), paths)
+
+    def test_names(self):
+        self.assertEqual(self.check("Holiday é 2026"), (True, ""))
+        self.assertEqual(self.check(""), (False, ""))
+        for name in (".", "..", "a/b", "é" * 128):
+            allowed, message = self.check(name)
+            self.assertFalse(allowed)
+            self.assertTrue(message)
+        allowed, message = self.check(".hidden")
+        self.assertTrue(allowed and message)
+
+    def test_anything_existing_is_refused(self):
+        self.make("file", "folder/")
+        (self.src / "broken").symlink_to("nowhere")
+        for name in ("file", "folder", "broken"):
+            self.assertIn("already exists", self.check(name)[1])
+
+    def test_destination(self):
+        (folder,) = self.make("folder/")
+        self.assertFalse(mover.check("x", None, [])[0])
+        self.assertFalse(self.check("x", str(self.src / "gone"))[0])
+        self.assertIn("into itself", self.check("x", folder, [folder])[1])
+        self.assertTrue(self.check("x", None, [folder])[0])
+
+    @unittest.skipIf(os.geteuid() == 0, "root ignores permissions")
+    def test_read_only_destination(self):
+        self.src.chmod(0o500)
+        self.assertIn("permission", self.check("x")[1])
+
+
+class MoveItems(TreeCase):
+    def assert_moved(self, paths, parent=None):
+        link = self.src / "link"
+        link.symlink_to("nowhere")
+        outcome, folder = self.move([*paths, str(link)], parent)
+        self.assertTrue(outcome.complete, outcome.failed)
+        self.assertEqual((folder / "link").readlink(), Path("nowhere"))
+        self.assertFalse(link.is_symlink())
+        for path in map(Path, paths):
+            self.assertFalse(path.exists())
+            self.assertTrue((folder / path.name).exists())
+        self.assertEqual((folder / "dir/inner.txt").read_text(), "inner")
+
+    def test_same_drive(self):
+        self.assert_moved(self.make("a b", "$(x);'\"\n", "dir/"))
+
+    def test_undecodable_name(self):
+        path = os.fsencode(self.src) + b"/bad\xff"
+        Path(os.fsdecode(path)).write_text("x")
+        outcome, folder = self.move([os.fsdecode(path)])
+        self.assertTrue(outcome.complete)
+        mover.display(os.fsdecode(path)).encode()
+
+    def test_partial_failure_is_reported_and_keeps_the_rest(self):
+        good, other = self.make("good", "sub/good")
+        outcome, folder = self.move([good, other, str(self.src / "gone")])
+        self.assertEqual(outcome.moved, [good])
+        gone = str(self.src / "gone")
+        self.assertEqual([path for path, _ in outcome.failed], [other, gone])
+        self.assertEqual((folder / "good").read_text(), "good")  # not overwritten
+        self.assertEqual(Path(other).read_text(), "sub/good")
+        heading, text = mover.describe(outcome)
+        self.assertEqual(heading, "2 of 3 items not moved")
+        self.assertIn("same name", text)
+        self.assertIn("Moved:\n  • good", text)
+
+    def test_new_folder_is_removed_if_nothing_moved(self):
+        outcome, folder = self.move([str(self.src / "gone")])
+        self.assertFalse(folder.exists())
+        self.assertEqual(mover.describe(outcome)[0], "Nothing was moved")
+
+    def test_stop(self):
+        paths = self.make("a", "b")
+        cancellable = Gio.Cancellable()
+        folder = self.src / "new"
+        folder.mkdir()
+        outcome = mover.move_items(
+            paths,
+            str(folder),
+            cancellable,
+            lambda index, _path: index == 1 and cancellable.cancel(),
+        )
+        self.assertEqual(outcome.moved, paths[:1])
+        self.assertIn("Stopped", outcome.failed[0][1])
+        self.assertTrue(Path(paths[1]).exists())
+
+    def test_items_inside_selected_folders_move_once(self):
+        folder, inner = self.make("dir/", "dir/sub/x")
+        self.assertEqual(mover.without_nested([inner, folder, folder]), [folder])
+
+    def test_current_folder(self):
+        a, b, c = self.make("a", "b", "sub/c")
+        self.assertEqual(mover.current_folder([a, b]), str(self.src))
+        self.assertIsNone(mover.current_folder([a, c]))
+
+
+@unittest.skipUnless(
+    os.path.isdir("/dev/shm")
+    and os.stat("/dev/shm").st_dev != os.stat(tempfile.gettempdir()).st_dev,
+    "no second drive to test with",
+)
+class MoveBetweenDrives(MoveItems):
+    """Repeats every MoveItems test with the new folder on another drive."""
+
+    def setUp(self):
+        super().setUp()
+        self.other = self.folder("/dev/shm")
+
+    def move(self, paths, parent=None, cancellable=None):
+        return super().move(paths, parent or self.other, cancellable)
+
+    def test_details_are_kept(self):
+        (path,) = self.make("script")
+        os.chmod(path, 0o750)
+        os.utime(path, (1, 1_000_000_000))
+        _outcome, folder = self.move([path])
+        info = (folder / "script").stat()
+        self.assertEqual((info.st_mode & 0o777, info.st_mtime), (0o750, 1e9))
+
+    def test_failed_folder_copy_leaves_original_and_no_partial_copy(self):
+        folder, good = self.make("dir/", "good")
+        os.mkfifo(folder + "/pipe")  # cannot be copied
+        (Path(folder) / "locked").mkdir()
+        (Path(folder) / "locked").chmod(0o500)
+        outcome, new = self.move([folder, good])
+        self.assertEqual([path for path, _ in outcome.failed], [folder])
+        self.assertIn("pipe", outcome.failed[0][1])
+        self.assertEqual([p.name for p in new.iterdir()], ["good"])
+        self.assertEqual((Path(folder) / "inner.txt").read_text(), "inner")
+
+    @unittest.skipIf(os.geteuid() == 0, "root ignores permissions")
+    def test_original_that_cannot_be_removed_is_reported(self):
+        folder, locked = self.make("dir/", "ro/file")
+        Path(folder).chmod(0o500)
+        Path(locked).parent.chmod(0o500)
+        outcome, new = self.move([folder, locked])
+        self.assertEqual([path for path, _ in outcome.left_behind], [folder])
+        self.assertEqual([path for path, _ in outcome.failed], [locked])
+        self.assertEqual([p.name for p in new.iterdir()], ["dir"])
+        self.assertTrue((Path(folder) / "inner.txt").exists())
 
 
 if __name__ == "__main__":

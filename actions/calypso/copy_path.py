@@ -1,4 +1,4 @@
-#!/usr/bin/python3
+#!/usr/bin/python3 -B
 """Copy the paths given as arguments to the clipboard, one per line.
 
 Installed by Calypso and run by calypso-copy-path.nemo_action.
@@ -6,11 +6,8 @@ Installed by Calypso and run by calypso-copy-path.nemo_action.
 
 import sys
 
-import gi
-
-gi.require_version("Gdk", "3.0")
-gi.require_version("Gtk", "3.0")
-from gi.repository import Gdk, Gtk  # noqa: E402
+from dialogs import NO_PATH, show_error
+from gi.repository import Gdk, Gtk
 
 
 class CopyError(Exception):
@@ -20,10 +17,7 @@ class CopyError(Exception):
 def clipboard_text(paths):
     # Nemo passes an empty argument for items that have no local path.
     if not paths or not all(paths):
-        raise CopyError(
-            "A selected item has no file path. It may be in the Trash or on a "
-            "network location that is not available as a folder."
-        )
+        raise CopyError(NO_PATH)
     text = "\n".join(paths)
     try:
         text.encode("utf-8")
@@ -55,18 +49,6 @@ def copy(text):
     Gtk.main()
 
 
-def show_error(message):
-    dialog = Gtk.MessageDialog(
-        message_type=Gtk.MessageType.ERROR,
-        buttons=Gtk.ButtonsType.CLOSE,
-        text="Could not copy the file path",
-        secondary_text=message,
-        title="Copy File Path",
-    )
-    dialog.run()
-    dialog.destroy()
-
-
 def main():
     if not Gtk.init_check(sys.argv[:1])[0]:
         print("Copy File Path needs a graphical session.", file=sys.stderr)
@@ -74,7 +56,7 @@ def main():
     try:
         copy(clipboard_text(sys.argv[1:]))
     except CopyError as error:
-        show_error(str(error))
+        show_error("Copy File Path", "Could not copy the file path", str(error))
         return 1
     return 0
 

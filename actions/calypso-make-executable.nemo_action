@@ -1,0 +1,15 @@
+# Installed by Calypso
+[Nemo Action]
+Name=Make Executable
+Comment=Allow this file to run as a program. Only do this for files you trust
+Exec=<calypso/make_executable.py %F>
+Icon-Name=system-run-symbolic
+Selection=s
+# Scripts, AppImages and other Linux programs. Windows programs match the same
+# type but do not need this, so they are left out.
+Extensions=.run;
+Mimetypes=application/x-executable;application/x-pie-executable;
+Files=!*.exe;!*.EXE;!*.msi;!*.MSI;
+# Hidden if the file can already be run.
+Conditions=exec test ! -x %F;
+Quote=double

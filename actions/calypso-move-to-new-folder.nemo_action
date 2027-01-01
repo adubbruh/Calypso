@@ -1,0 +1,10 @@
+# Installed by Calypso
+[Nemo Action]
+Name=Move into New Folder...
+Comment=Create a folder and move the selected items into it
+Exec=<calypso/move_to_new_folder.py %X %F>
+Icon-Name=folder-new-symbolic
+Selection=notnone
+# Any file or folder, but not desktop icons such as Computer and Trash.
+Extensions=dir;nodirs;
+Quote=double

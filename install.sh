@@ -5,8 +5,9 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 src="$root/actions"
 dest="${XDG_DATA_HOME:-$HOME/.local/share}/nemo/actions"
-# The helper goes first: Nemo notices the action file as soon as it appears.
-files=(calypso/copy_path.py calypso-copy-path.nemo_action)
+# Programs go first: Nemo notices an action file as soon as it appears.
+cd "$src"
+files=(calypso/*.py *.nemo_action)
 
 fail() { echo "Error: $*" >&2; exit 1; }
 
@@ -28,11 +29,11 @@ done
 
 for file in "${files[@]}"; do
     mode=644
-    [[ "$file" != *.py ]] || mode=755
+    [[ ! -x "$file" ]] || mode=755
     install -D -m "$mode" "$src/$file" "$dest/$file"
 done
 
-echo "Calypso is installed. Right-click a file in Nemo and choose \"Copy File Path\"."
+echo "Calypso is installed. Right-click a file in Nemo to use it."
 
 # Only ask when there is someone to answer.
 if [[ -t 0 && -t 1 ]]; then
