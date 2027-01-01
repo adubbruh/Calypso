@@ -15,8 +15,8 @@ if [[ -n "${SUDO_USER:-}" ]]; then
 fi
 
 status=0
-/usr/bin/python3 "$root/lib/native_settings.py" restore || status=1
-/usr/bin/python3 "$root/lib/menu_layout.py" restore || status=1
+/usr/bin/python3 "$src/calypso/native_settings.py" restore || status=1
+/usr/bin/python3 "$src/calypso/menu_layout.py" restore || status=1
 
 for file in "${files[@]}"; do
     [[ -e "$dest/$file" ]] || continue
@@ -30,6 +30,11 @@ done
 # Only removes the folder if it is empty.
 if [[ -d "$dest/calypso" ]]; then
     rmdir -- "$dest/calypso" 2>/dev/null || echo "Kept $dest/calypso: it contains other files." >&2
+fi
+
+preferences="${XDG_CONFIG_HOME:-$HOME/.config}/calypso/settings.json"
+if [[ -e "$preferences" ]]; then
+    echo "Kept your Calypso preferences: $preferences"
 fi
 
 if ((status)); then

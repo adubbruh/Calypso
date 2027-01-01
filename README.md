@@ -88,8 +88,9 @@ editing the installed files, which are replaced when you update.
 Keep the downloaded folder until then, because the script runs from it.
 
 This removes only the files listed above, and hides the built-in items again if
-Calypso was what showed them. It also removes the Image Tools submenu. Anything you changed yourself in the meantime stays
-as you set it. Application menu entries and desktop shortcuts you created also
+the installer was what showed them. It also removes the Image Tools submenu. Anything
+you changed yourself in the meantime stays as you set it, and so do your Calypso
+preferences in `~/.config/calypso`. Application menu entries and desktop shortcuts you created also
 stay, and keep working. If you switched off or rearranged a
 Calypso action in Nemo, Nemo keeps that preference. It has no effect while
 Calypso is not installed.
@@ -99,8 +100,7 @@ Calypso is not installed.
 ```text
 actions/            Files copied to Nemo's actions folder
   *.nemo_action     One file per menu item
-  calypso/          Programs the menu items run
-lib/                Code shared by the scripts, and later by the settings window
+  calypso/          Programs the menu items run, and code they share
 docs/               Roadmap, research and testing guide
 tests/              Automated tests
 install.sh

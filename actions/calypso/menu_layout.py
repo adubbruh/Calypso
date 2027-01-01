@@ -1,10 +1,10 @@
-#!/usr/bin/python3
+#!/usr/bin/python3 -B
 """Group Calypso's image actions in a submenu, and undo that later.
 
 Nemo has one layout file for all actions, and it belongs to the user. Only
 Calypso's own entries are added to it or removed from it.
 
-install.sh runs "menu_layout.py offer" and uninstall.sh runs
+Installed by Calypso. install.sh runs "menu_layout.py offer" and uninstall.sh runs
 "menu_layout.py restore".
 """
 
@@ -90,6 +90,15 @@ def placed_actions(nodes):
             yield node["uuid"]
         elif node["type"] == "submenu":
             yield from placed_actions(node["children"])
+
+
+def action_labels(nodes):
+    """Return (name, label) for the actions that the user renamed."""
+    for node in nodes:
+        if node["type"] == "submenu":
+            yield from action_labels(node["children"])
+        elif node["type"] == "action" and isinstance(node.get("user-label"), str):
+            yield node["uuid"], node["user-label"]
 
 
 def add_submenu(layout):

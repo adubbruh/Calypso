@@ -8,6 +8,7 @@ Nemo's window, followed by the selected paths.
 import os
 import sys
 
+import preferences
 from dialogs import attach_to_window, display
 from gi.repository import Gtk
 from image_batch import (
@@ -22,7 +23,6 @@ from image_batch import (
 
 TITLE = "Resize Image"
 PRESETS = {"Small": 1280, "Medium": 1920, "Large": 2560}
-DEFAULT_PRESET = "Medium"
 DEFAULT_PERCENT = 50
 LARGEST_SIDE = 20000
 
@@ -30,6 +30,7 @@ LARGEST_SIDE = 20000
 class ResizeDialog(ImageDialog):
     def __init__(self, infos):
         super().__init__(TITLE, "image-x-generic", "_Resize")
+        chosen = preferences.load()
         self.infos = infos
         self.single = len(infos) == 1
         self.linking = False
@@ -45,8 +46,9 @@ class ResizeDialog(ImageDialog):
             self.size.append(name, f"{name}: up to {side} pixels")
         self.size.append("percent", "Percentage")
         self.size.append("custom", "Custom")
-        shrinks = any(max(info.size) > PRESETS[DEFAULT_PRESET] for info in infos)
-        self.size.set_active_id(DEFAULT_PRESET if shrinks else "percent")
+        size = chosen["resize-size"]
+        shrinks = any(max(info.size) > PRESETS.get(size, 0) for info in infos)
+        self.size.set_active_id(size if shrinks else "percent")
         self.add_row(1, "_Size:", self.size)
 
         self.percent = self.number(DEFAULT_PERCENT, 1000)
@@ -68,7 +70,7 @@ class ResizeDialog(ImageDialog):
         )
         self.add_row(4, "", self.keep)
 
-        self.remove_metadata = self.add_metadata_checkbox(5)
+        self.remove_metadata = self.add_metadata_checkbox(5, chosen["remove-metadata"])
         self.preview = self.path_label()
         self.add_row(6, "New file:" if self.single else "New files:", self.preview)
         self.add_row(7, "", self.message)

@@ -1,6 +1,7 @@
-# Calypso Settings (proposed)
+# Calypso Settings
 
-**Status: proposal. Nothing is built yet.** One window for managing Nemo's right-click
+**Status: the architecture is agreed and the groundwork is built. There is no window
+yet.** The [Menu Items page](#menu-items-page) is waiting for approval. One window for managing Nemo's right-click
 menu. People should not need to know whether an item is built into Nemo, comes from
 Calypso, or belongs to an extension. The window can still say so as extra detail.
 
@@ -28,8 +29,9 @@ Findings are marked **Tested** (seen in Nemo 6.4.5), **Source** (read in its cod
 | Extensions turned off | Names in `org.nemo.plugins disabled-extensions` |
 | Arrangement of actions | `~/.config/nemo/actions-tree.json` |
 
-- **Calypso's features have no saved preferences yet.** Their defaults are constants in
-  the code. [IMAGE_TOOLS.md](IMAGE_TOOLS.md#for-calypso-settings) lists them.
+- **Related settings:** three keys in `org.nemo.preferences` also affect the menu: the
+  Delete item, and whether Copy to and Move to list bookmarks and drives. (Source)
+- **Calypso's own features** keep their choices in `~/.config/calypso/settings.json`.
 - A switch that is on only allows an item. Nemo still hides it where it does not apply.
 
 ## Limits of menu organization
@@ -54,22 +56,7 @@ These come from Nemo, and no settings application can remove them:
 - It does not notice changes to the file while it is open, and saving overwrites them.
   (Source)
 
-## What can be reused
-
-| Module | Use | Change needed |
-| --- | --- | --- |
-| `lib/native_settings.py` | Read, change and undo built-in switches | Covers 3 of 28 items, and can only turn them on. Separate the questions it asks from the work |
-| `lib/menu_layout.py` | Check, change and undo the layout safely | Can only add the Image Tools submenu. Add move, rename, group and remove |
-| `dialogs.py` | Error and detail messages, form layout | None |
-| `menu_entry.py` | List and remove applications Calypso added | Removing is new. Only if that page is wanted |
-| `images.py`, `image_batch.py` | Nothing in the window itself | Read defaults from saved preferences |
-| `install.sh`, `uninstall.sh` | Install the window and its menu entry | `lib/` is not installed today, so the window could not use it |
-
-From Linux Mint: `python3-xapp` has the switches, rows and sections used by Cinnamon's
-System Settings, and Cinnamon already depends on it. (Source) Its look and behavior in
-Calypso still need to be tried.
-
-## Proposed architecture
+## Architecture
 
 ```
 Settings window        What people see. No knowledge of files or keys.
@@ -82,16 +69,23 @@ Built-in      Actions      Extensions     Preferences
 Nemo's settings  + layout  Nemo's settings  Calypso's own file
 ```
 
-- **Menu model.** Every item has a name, icon, origin and state, and says what it
-  supports: on/off, arranging, or needing a restart. The window shows only the controls
-  that work. New kinds of item need a new source, not a new window.
-- **Sources.** One small module each, without any window code, so each can be tested
-  alone and used by the installer too.
-- **Preferences.** One file, `~/.config/calypso/settings.json`, holding only what
-  differs from the defaults. Actions read it when they start. A missing or damaged
-  file means defaults, and never stops an action from working.
-- **One place for code.** Move `lib/` into `actions/calypso/`, which is already
-  installed. The window, the actions and the installer then share the same modules.
+All modules are in `actions/calypso/`, so the window, the actions and the installer
+share them:
+
+| Module | Purpose | State |
+| --- | --- | --- |
+| `menu_items.py` | The list of items, with group, description, search and switches | Built |
+| `preferences.py` | The user's choices for Calypso's features | Built, and used by the image tools |
+| `native_settings.py` | What the installer changed, and undoing it | Built |
+| `menu_layout.py` | Reading and changing the layout | Adds and removes the Image Tools submenu. Moving and renaming come with the Arrange page |
+| `dialogs.py` | Error messages and forms | Built |
+
+- Each item says what it supports, such as being on in only one place or needing a
+  restart. The window shows only the controls that work.
+- Settings that a newer Nemo adds appear under **Other**, with Nemo's own description.
+- Extensions are found with the program that Nemo's own Preferences window uses.
+- Preferences hold only what differs from the defaults. A missing or damaged file means
+  defaults, and never stops an action from working.
 
 ### Rules for changes
 
@@ -100,12 +94,21 @@ Nemo's settings  + layout  Nemo's settings  Calypso's own file
 2. **Change single entries,** and keep everything Calypso does not recognize, including
    actions that are not installed and keyboard shortcuts.
 3. **Check before writing** that the layout is still what was read. If not, reload and say so.
-4. **Keep a copy** of the layout from before Calypso's first change, and offer to go
-   back to it.
-5. **Record the earlier value** of each setting, in the records the installer already
-   uses. Add the value Calypso set, so that turning items off can be undone too.
-   Records from today's version must keep working.
-6. Settings that an administrator has locked are shown, but cannot be changed.
+4. **Keep a copy** of the layout from before the first change, and offer to go back to it.
+5. Settings that an administrator has locked are shown, but cannot be changed.
+
+### Who made a change
+
+| Change | On uninstall |
+| --- | --- |
+| The installer turned an item on | Undone, unless the user changed it since |
+| The user changed it in Calypso Settings, even if the installer had turned it on | Kept |
+| The user changed it in Nemo | Kept |
+| Preferences for Calypso's features | Kept. The uninstaller says where they are |
+
+The installer's record marks an item as the user's as soon as they change it in Calypso
+Settings. The installer then no longer offers it either. The Arrange page needs the same
+for the submenu that the installer adds.
 
 ### Nemo's layout editor
 
@@ -117,37 +120,46 @@ Nemo's settings  + layout  Nemo's settings  Calypso's own file
 
 Until our page exists, the window can open Nemo's editor.
 
-## Starting point for the design
+## Window
 
-Four pages, to be discussed:
+A persistent sidebar with three pages: **Menu Items**, **Features** and **Arrange**.
+Changes apply at once. Arranging can be undone.
 
-- **Menu Items:** every item with a switch, grouped by where it appears, with search.
-  The origin is a small label.
-- **Arrange:** actions only. Order, submenus, names and icons. A short note says why
-  built-in items are not listed.
-- **Features:** defaults for the image tools.
-- **Restore:** go back to the earlier arrangement or to Nemo's defaults.
+### Menu Items page
 
-## Proposed steps
+The pictures are mockups, made with the real list of items.
+
+![The Menu Items page](images/menu-items.png)
+
+- **Groups by function:** Open and Run, Copy and Move, Create, Organize and Delete,
+  Images, Archives and Sharing, View and Details, Desktop, and Other. Empty groups are
+  hidden.
+- **One row per item,** with a switch. Unfamiliar items have a short description, and
+  obvious ones such as Copy do not. Renamed actions show the user's name for them.
+- **Items in two places,** such as Paste, have one switch for both. The arrow opens a
+  choice for each place. If only one is on, the row says which.
+- **Search** also finds other words for the same thing, such as "shortcut" for Make Link.
+- **Show technical details** is off by default. It adds where an item comes from, and
+  the name of its setting, file or extension.
+- **Extensions** look like other items. After one is changed, a bar at the bottom says
+  that Nemo must restart. The button asks first, because restarting closes Nemo's windows.
+
+![Technical details, an item in two places, and the restart bar](images/menu-items-details.png)
+
+## Steps
 
 Each can be tested on its own:
 
-1. **Groundwork.** Shared modules and saved preferences. Nothing visible changes.
+1. **Groundwork.** Shared modules and saved preferences. *Built.*
 2. **Menu Items page.** Includes the window, its entry in the application menu, and a
-   button for Nemo's layout editor.
-3. **Features page.**
-4. **Arrange page,** and restoring.
+   button for Nemo's layout editor. *Design waiting for approval.*
+3. **Features page.** Rotate the original or a copy, default format, quality and size,
+   and whether Remove metadata starts ticked.
+4. **Arrange page.**
 
-## Decisions needed
+## Decisions
 
-1. **Scope of Nemo's preferences.** *Recommended:* only those that affect the right-click
-   menu. Nemo's own window already handles the rest.
-2. **When changes apply.** *Recommended:* at once, as in Cinnamon's System Settings, with
-   Undo on the Arrange page. The alternative is a Save button.
-3. **Uninstalling.** *Recommended:* return switches to how they were, as now. Keep the
-   arrangement of other actions, and remove only Calypso's.
-4. **Arrange page.** *Recommended:* build our own, as the last step.
-5. **Extensions.** *Recommended:* show the installed ones with a switch and a note about
-   restarting Nemo. Do not install missing ones, which needs administrator rights.
-6. **First feature preferences.** *Recommended:* rotate the original or a copy, default
-   format, quality and size, and whether Remove metadata starts ticked.
+- **Scope:** every Nemo setting that affects the right-click menu, and no others.
+- **Extensions:** installed ones can be managed. Installing missing ones is out of scope.
+- **Arranging:** our own page, which keeps unknown data and entries for actions that are
+  not installed.

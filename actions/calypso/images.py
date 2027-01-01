@@ -341,10 +341,12 @@ def temporary_file(folder, data):
             os.unlink(path)
 
 
-def save_new(original, name, data):
+def save_new(original, name, data, check=None):
     """Save next to the original. Never replaces a file."""
     folder = os.path.dirname(original)
     with temporary_file(folder, data) as temporary:
+        if check:
+            check(temporary)
         with contextlib.suppress(OSError):  # Some drives have no permissions.
             os.chmod(temporary, os.stat(original).st_mode & 0o666)
         while True:
@@ -392,6 +394,11 @@ def converted_name(path, format):
 def resized_name(path, size):
     stem, extension = os.path.splitext(os.path.basename(path))
     return f"{stem} ({size[0]} × {size[1]}){extension}"
+
+
+def rotated_name(path):
+    stem, extension = os.path.splitext(os.path.basename(path))
+    return f"{stem} (rotated){extension}"
 
 
 def load_upright(image):
@@ -448,15 +455,16 @@ def fit_within(size, box):
 # Rotating
 
 
-def rotate(path, clockwise):
-    """Turn an image by a quarter, as shown, and replace the file.
+def rotate(path, clockwise, copy=False):
+    """Turn an image by a quarter, as shown. Replaces the file unless copy is set.
 
     JPEG and TIFF files have a setting for this, so their pixels are not touched.
     """
-    path = os.path.realpath(path)
+    if not copy:
+        path = os.path.realpath(path)
     with explained(DAMAGED), folder_lock(path):
         before = os.stat(path)
-        if not os.access(path, os.W_OK):
+        if not copy and not os.access(path, os.W_OK):
             raise ImageError("You do not have permission to change this file.")
         turn = CLOCKWISE if clockwise else COUNTERCLOCKWISE
         with open_image(path) as source:
@@ -494,7 +502,10 @@ def rotate(path, clockwise):
                 if result.size != size or not check(result):
                     raise ImageError(f"{NOT_WRITTEN} The original is unchanged.")
 
-        replace_file(path, data, before, check_file)
+        if copy:
+            save_new(path, rotated_name(path), data, check_file)
+        else:
+            replace_file(path, data, before, check_file)
 
 
 @contextlib.contextmanager

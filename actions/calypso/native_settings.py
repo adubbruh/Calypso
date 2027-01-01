@@ -1,10 +1,11 @@
-#!/usr/bin/python3
+#!/usr/bin/python3 -B
 """Show menu items that Nemo includes but hides, and undo that later.
 
 Nemo's own settings are the only record of what is shown. Calypso stores just
-what it needs to undo its changes: the value each setting had before.
+what it needs to undo the installer's changes: the value each setting had before.
+What the user chooses in the settings window is theirs, and is not undone.
 
-install.sh runs "native_settings.py offer" and uninstall.sh runs
+Installed by Calypso. install.sh runs "native_settings.py offer" and uninstall.sh runs
 "native_settings.py restore".
 """
 
@@ -16,6 +17,7 @@ from pathlib import Path
 from gi.repository import Gio, GLib
 
 SCHEMA = "org.nemo.preferences.menu-config"
+USER = "user"  # Recorded instead of a value, for items the user decided on.
 ITEMS = {
     "selection-menu-make-link": "Make Link: create a shortcut to a file or folder",
     "selection-menu-move-to": "Move to: move items to a folder you choose",
@@ -36,13 +38,16 @@ def record_path():
 
 
 def load_record(path):
-    """Return {key: value before Calypso}. None means it was never set."""
+    """Return {key: value before the installer changed it, or USER}.
+
+    None means it was never set.
+    """
     try:
         record = json.loads(path.read_text())
     except FileNotFoundError:
         return {}
     if not isinstance(record, dict) or not all(
-        value in (None, True, False) for value in record.values()
+        value in (None, True, False, USER) for value in record.values()
     ):
         raise ValueError("unexpected content")
     return record
@@ -70,8 +75,7 @@ def user_value(settings, key):
 def hidden_items(settings, record):
     """Return items worth offering.
 
-    An item that Calypso once showed and is hidden again was hidden by the user,
-    so it is left out.
+    An item in the record that is hidden was hidden by the user, so it is left out.
     """
     available = settings.props.settings_schema
     return [
@@ -94,10 +98,26 @@ def show(settings, keys, path):
     Gio.Settings.sync()
 
 
+def claim(key, path=None):
+    """Note that the user has decided about an item, before changing it for them.
+
+    The installer no longer offers it, and uninstalling no longer changes it.
+    """
+    if key not in ITEMS:
+        return  # The installer never changes it.
+    path = path or record_path()
+    try:
+        record = load_record(path)
+    except ValueError:
+        return  # Uninstalling will report it, and change nothing.
+    if record.get(key) != USER:
+        save_record(path, {**record, key: USER})
+
+
 def restore(settings, path):
-    """Undo Calypso's changes, except where the user has changed them since."""
+    """Undo the installer's changes, except where the user has changed them since."""
     for key, before in load_record(path).items():
-        if not settings.props.settings_schema.has_key(key):
+        if before == USER or not settings.props.settings_schema.has_key(key):
             continue
         if user_value(settings, key) is not True:
             continue

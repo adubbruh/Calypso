@@ -40,8 +40,8 @@ echo "Calypso is installed. Right-click a file in Nemo to use it."
 
 # Only ask when there is someone to answer.
 if [[ -t 0 && -t 1 ]]; then
-    /usr/bin/python3 "$root/lib/native_settings.py" offer ||
+    /usr/bin/python3 "$src/calypso/native_settings.py" offer ||
         fail "the actions work, but Nemo's hidden menu items could not be offered."
-    /usr/bin/python3 "$root/lib/menu_layout.py" offer ||
+    /usr/bin/python3 "$src/calypso/menu_layout.py" offer ||
         fail "the actions work, but the Image Tools submenu could not be added."
 fi

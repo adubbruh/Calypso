@@ -8,6 +8,7 @@ Nemo's window, followed by the selected paths.
 import os
 import sys
 
+import preferences
 from dialogs import attach_to_window, display
 from gi.repository import Gdk, Gtk
 from image_batch import (
@@ -27,12 +28,12 @@ FORMATS = {
     "WEBP": "WebP: small files, keeps transparency",
 }
 NAMES = {"JPEG": "JPEG", "PNG": "PNG", "WEBP": "WebP"}
-DEFAULT_QUALITY = 90
 
 
 class ConvertDialog(ImageDialog):
     def __init__(self, infos):
         super().__init__(TITLE, "image-x-generic", "Con_vert")
+        chosen = preferences.load()
         self.infos = infos
         self.add_heading(
             f"Convert “{display(os.path.basename(infos[0].path))}”"
@@ -43,12 +44,15 @@ class ConvertDialog(ImageDialog):
         self.format = Gtk.ComboBoxText()
         for key, label in FORMATS.items():
             self.format.append(key, label)
-        # Suggest a format that the images are not in yet.
-        self.format.set_active_id("PNG" if infos[0].format == "JPEG" else "JPEG")
+        format = chosen["convert-format"]
+        if format == "automatic" or all(info.format == format for info in infos):
+            # Suggest a format that the images are not in yet.
+            format = "PNG" if infos[0].format == "JPEG" else "JPEG"
+        self.format.set_active_id(format)
         self.add_row(1, "_Format:", self.format)
 
         self.quality = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 1, 100, 1)
-        self.quality.set_value(DEFAULT_QUALITY)
+        self.quality.set_value(chosen["convert-quality"])
         self.quality.set_value_pos(Gtk.PositionType.RIGHT)
         self.quality.set_tooltip_text("Higher looks better, but makes larger files")
         self.add_row(2, "_Quality:", self.quality)
@@ -61,7 +65,7 @@ class ConvertDialog(ImageDialog):
         )
         self.add_row(3, "_Background:", self.background)
 
-        self.remove_metadata = self.add_metadata_checkbox(4)
+        self.remove_metadata = self.add_metadata_checkbox(4, chosen["remove-metadata"])
         self.preview = self.path_label()
         self.add_row(5, "New file:" if len(infos) == 1 else "New files:", self.preview)
         self.add_row(6, "", self.message)

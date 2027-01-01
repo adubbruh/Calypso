@@ -39,7 +39,7 @@ is reused from the extension. People who have it installed can keep it.
 - TIFF files are matched by file name, because camera RAW files also count as TIFF.
   (Tested)
 - `images.py` does the image work and has no window.
-- `lib/menu_layout.py` edits Nemo's layout file, for the installer now and Calypso
+- `menu_layout.py` edits Nemo's layout file, for the installer now and Calypso
   Settings later.
 
 **Formats.** Input: JPEG, PNG, WebP, BMP, TIFF and GIF. Output: JPEG, PNG and WebP.
@@ -66,7 +66,7 @@ does not offer for Pillow, so they are left out.
 
 ### Rotating
 
-Rotating changes the file itself.
+Rotating changes the file itself, unless the user prefers a copy.
 
 | Format | Method | Loss |
 | --- | --- | --- |
@@ -127,12 +127,15 @@ back its older copy. (Source) The installer says to close it first.
 
 ## For Calypso Settings
 
-These are fixed for now, and kept in one place so that they can become options:
+The image tools read these choices from `~/.config/calypso/settings.json`. Until the
+settings window exists, the file can only be edited by hand.
 
-| Behavior | Where |
+| Name | Values, with the default first |
 | --- | --- |
-| Rotating changes the original | `rotate()` in `images.py` |
-| Converting and resizing create new files, and their names | `convert()` and `resize()` in `images.py` |
-| Remove metadata is off | `add_metadata_checkbox()` in `image_batch.py` |
-| Default quality and sizes | The constants in `convert_image.py` and `resize_image.py` |
-| The submenu | `lib/menu_layout.py` |
+| `rotate` | `"original"`, `"copy"` |
+| `convert-format` | `"automatic"`, `"JPEG"`, `"PNG"`, `"WEBP"` |
+| `convert-quality` | `90`, or any number from 1 to 100 |
+| `resize-size` | `"Medium"`, `"Small"`, `"Large"`, `"percent"` |
+| `remove-metadata` | `false`, `true`. Used when converting and resizing |
+
+Rotated copies are called `photo (rotated).jpg`.

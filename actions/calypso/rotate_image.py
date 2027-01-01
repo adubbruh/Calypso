@@ -9,6 +9,7 @@ the selected paths.
 import sys
 
 import image_batch
+import preferences
 
 
 def main():
@@ -22,8 +23,10 @@ def main():
         return 1
     xid, paths = selected
 
+    copy = preferences.load()["rotate"] == "copy"
+
     def work(path):
-        image_batch.images.rotate(path, clockwise=direction == "right")
+        image_batch.images.rotate(path, direction == "right", copy)
 
     return image_batch.run(title, "Rotating", paths, work, xid)
 

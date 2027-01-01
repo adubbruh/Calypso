@@ -55,10 +55,11 @@ def inspect_all(paths):
 class ImageDialog(FormDialog):
     """Shared parts of the forms."""
 
-    def add_metadata_checkbox(self, row):
+    def add_metadata_checkbox(self, row, active):
         box = Gtk.CheckButton(
             label="Remove _metadata",
             use_underline=True,
+            active=active,
             tooltip_text="Leaves out details such as location, date and camera",
         )
         self.add_row(row, "", box)

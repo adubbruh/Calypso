@@ -34,7 +34,7 @@ make_executable = load(ROOT / "actions/calypso/make_executable.py")
 appimage = load(ROOT / "actions/calypso/appimage.py")
 menu_entry = load(ROOT / "actions/calypso/menu_entry.py")
 mover = load(ROOT / "actions/calypso/move_to_new_folder.py")
-native = load(ROOT / "lib/native_settings.py")
+native = load(ROOT / "actions/calypso/native_settings.py")
 
 
 class ClipboardText(unittest.TestCase):
@@ -96,6 +96,16 @@ class Installer(unittest.TestCase):
         for _ in range(2):
             self.assertEqual(self.run_script("uninstall.sh").returncode, 0)
         self.assertEqual(self.snapshot(), before)
+
+    def test_preferences_are_kept(self):
+        self.run_script("install.sh")
+        config = self.data.parent / "config"
+        preferences = config / "calypso/settings.json"
+        preferences.parent.mkdir(parents=True)
+        preferences.write_text('{"rotate": "copy"}')
+        result = self.run_script("uninstall.sh", XDG_CONFIG_HOME=str(config))
+        self.assertIn(str(preferences), result.stdout)
+        self.assertTrue(preferences.exists())
 
     def test_foreign_files_are_never_touched(self):
         (self.actions / ACTION).write_text("someone else's")

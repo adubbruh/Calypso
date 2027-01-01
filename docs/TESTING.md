@@ -116,6 +116,20 @@ cp ~/.config/nemo/actions-tree.json /tmp/actions-tree-before.json
 diff /tmp/actions-tree-before.json ~/.config/nemo/actions-tree.json
 ```
 
+### Saved preferences
+
+There is no window for these yet. Skip this if you already have the file.
+
+```bash
+mkdir -p ~/.config/calypso
+echo '{"rotate": "copy", "resize-size": "Small"}' > ~/.config/calypso/settings.json
+```
+
+1. **Rotate Right** an image. A new file ending in "(rotated)" should appear, with the
+   original unchanged.
+2. **Resize Image...** a large photo. **Small** should already be chosen.
+3. Delete the file to return to the defaults: `rm ~/.config/calypso/settings.json`
+
 ### Nemo's built-in items
 
 Look at **Edit > Preferences > Context Menus** first, and note whether Make Link,

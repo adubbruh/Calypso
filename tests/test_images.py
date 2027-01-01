@@ -102,6 +102,17 @@ class Rotate(ImageCase):
             self.assert_same(path, expected)
         self.assertFalse([n for n in self.names() if n.startswith(".")])
 
+    def test_copy_leaves_the_original(self):
+        for path in (self.jpeg(), self.save("b.png")):
+            before, expected = Path(path).read_bytes(), shown(path).transpose(CW)
+            os.chmod(path, 0o444)
+            for name in ("(rotated)", "(rotated) (2)"):
+                images.rotate(path, True, copy=True)
+                stem, extension = os.path.splitext(path)
+                self.assert_same(f"{stem} {name}{extension}", expected)
+            self.assertEqual(Path(path).read_bytes(), before)
+        self.assertEqual(len(self.names()), 6)
+
     def test_every_orientation_of_a_jpeg_without_touching_its_pixels(self):
         for orientation in (None, *range(1, 9)):
             path = self.jpeg(orientation=orientation)
