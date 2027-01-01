@@ -5,7 +5,7 @@ import gi
 gi.require_version("Gdk", "3.0")
 gi.require_version("GdkX11", "3.0")
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gdk, GdkX11, Gtk, Pango  # noqa: E402
+from gi.repository import Gdk, GdkX11, Gio, Gtk, Pango  # noqa: E402
 
 NO_PATH = (
     "A selected item has no file path. It may be in the Trash or on a "
@@ -26,7 +26,8 @@ def attach_to_window(dialog, xid):
         dialog.get_window().set_transient_for(window)
 
 
-def show_message(title, heading, message, kind=Gtk.MessageType.INFO, xid=""):
+def show_message(title, heading, message, kind, xid="", icons=()):
+    """Show a message. The first available name in icons replaces the usual icon."""
     dialog = Gtk.MessageDialog(
         message_type=kind,
         buttons=Gtk.ButtonsType.CLOSE,
@@ -34,9 +35,21 @@ def show_message(title, heading, message, kind=Gtk.MessageType.INFO, xid=""):
         secondary_text=message,
         title=title,
     )
+    if icons:
+        icon = Gio.ThemedIcon.new_from_names(icons)
+        image = Gtk.Image.new_from_gicon(icon, Gtk.IconSize.DIALOG)
+        image.set_valign(Gtk.Align.START)  # As GTK places its own icon.
+        image.show()
+        dialog.set_image(image)
     attach_to_window(dialog, xid)
     dialog.run()
     dialog.destroy()
+
+
+def show_success(title, heading, message, xid=""):
+    # A checkmark. Mint's themes have the first one, and GTK's own has the second.
+    icons = ["emblem-default", "emblem-ok-symbolic"]
+    show_message(title, heading, message, Gtk.MessageType.INFO, xid, icons)
 
 
 def show_error(title, heading, message, xid=""):

@@ -72,8 +72,8 @@ is already installed another way, the suggested name is "Audacity (AppImage)".
    category should be filled in. If not, check that `squashfs-tools` is installed.
 2. If it cannot run yet, **Allow this file to run as a program** should be shown.
    Untick it: the button should be disabled, with an explanation.
-3. Tick the desktop shortcut and choose **Add to Menu**. A message should say where
-   to find it.
+3. Tick the desktop shortcut and choose **Add to Menu**. A message with a
+   checkmark should say that it was added.
 4. Without logging out, open the Cinnamon menu and search for it. Start it from the
    menu, then from the desktop.
 5. Repeat step 1. It should offer to replace the entry. Click the icon, choose

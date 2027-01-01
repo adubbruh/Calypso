@@ -12,7 +12,7 @@ import tempfile
 import appimage
 import gi
 import menu_entry
-from dialogs import NO_PATH, FormDialog, attach_to_window, show_error, show_message
+from dialogs import NO_PATH, FormDialog, attach_to_window, show_error, show_message, show_success
 from make_executable import make_executable
 
 gi.require_version("XApp", "1.0")
@@ -192,21 +192,24 @@ def main():
         attach_to_window(dialog, xid)
         dialog.present()
         Gtk.main()
-        name, category = dialog.name.get_text().strip(), dialog.category.get_active_id()
-        shortcut = dialog.shortcut.get_active() and not dialog.problems
+        name = dialog.name.get_text().strip()
         # Not destroyed: XApp's icon button crashes then, if its window was opened.
         dialog.hide()
     if not dialog.added:
         return 0
-    lines = [f"You can find it under {category}."]
-    if shortcut:
-        lines.append("There is also a shortcut on your desktop.")
+    heading = f"{name} successfully added"
+    lines = [
+        "The menu shortcut points to the file's current location. If you move or "
+        "rename the file, you'll need to update the shortcut."
+    ]
     if dialog.needs_login:
         lines.append("This is your first one, so it will appear after you next log in.")
     lines += dialog.problems
-    lines.append("\nKeep the file where it is. If you move it, add it again.")
-    kind = Gtk.MessageType.WARNING if dialog.problems else Gtk.MessageType.INFO
-    show_message(TITLE, f"“{name}” is in the menu", "\n".join(lines), kind, xid)
+    message = "\n\n".join(lines)
+    if dialog.problems:
+        show_message(TITLE, heading, message, Gtk.MessageType.WARNING, xid)
+    else:
+        show_success(TITLE, heading, message, xid)
     return 0
 
 

@@ -9,8 +9,7 @@ choices are in [NEMO_ACTIONS.md](NEMO_ACTIONS.md).
    but hides them by default. Offer to turn them on, following the rules for
    native settings below. *Done.*
 3. **Simple file actions.** Make Executable, and Move into New Folder. *Done.*
-4. **Add to Application Menu.** For AppImages first. *Built. Not yet confirmed on
-   Linux Mint.*
+4. **Add to Application Menu.** For AppImages first. *Done.*
 5. **Troubleshoot Launch.** Explain why a program does not start.
 6. **Image tools.** First decide between Mint's `nemo-image-converter` package
    and new actions. Originals must never be overwritten without warning.
