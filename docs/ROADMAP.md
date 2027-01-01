@@ -12,20 +12,17 @@ choices are in [NEMO_ACTIONS.md](NEMO_ACTIONS.md).
 4. **Add to Application Menu.** For AppImages first. *Done. Confirmed on Linux Mint
    with Audacity and LumiSync.*
 5. **Image Tools.** Convert Image, Resize Image, Rotate Left and Rotate Right, with an
-   optional Image Tools submenu. *Built. Not yet confirmed on Linux Mint. See [how it works](IMAGE_TOOLS.md).*
-6. **Troubleshoot Launch.** Explain why a program does not start.
-
-**Planned component: [Calypso Settings](SETTINGS_APP.md).** One graphical window
-for managing menu items, whether they come from Nemo, Calypso or an extension. Its
-place in the order is not set. Milestones 2 and 5 lay the groundwork by changing
-Nemo's settings and layout in a way it can reuse.
+   optional Image Tools submenu. *Done. Confirmed on Linux Mint.
+   See [how it works](IMAGE_TOOLS.md).*
+6. **Calypso Settings.** One graphical window for managing menu items, whether they come
+   from Nemo, Calypso or an extension, along with submenus and feature preferences.
+   *Next. Being designed. See the [proposal](SETTINGS_APP.md).*
+7. **Troubleshoot Launch.** Explain why a program does not start.
 
 ## Postponed
 
 - **Inspect File,** indefinitely. Nemo's Properties window already covers much of
   it. This includes the permission changes and folder size planned with it.
-- **Submenu organization** beyond Image Tools. Until then, Nemo's own layout editor can arrange
-  Calypso's actions in submenus.
 
 Optional later: Copy Terminal Path, Remove Executable Permission, and Add to
 Application Menu for scripts and other programs.
