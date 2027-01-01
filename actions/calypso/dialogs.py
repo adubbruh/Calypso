@@ -5,7 +5,7 @@ import gi
 gi.require_version("Gdk", "3.0")
 gi.require_version("GdkX11", "3.0")
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gdk, GdkX11, Gio, Gtk, Pango  # noqa: E402
+from gi.repository import Gdk, GdkX11, Gtk, Pango  # noqa: E402
 
 NO_PATH = (
     "A selected item has no file path. It may be in the Trash or on a "
@@ -26,34 +26,55 @@ def attach_to_window(dialog, xid):
         dialog.get_window().set_transient_for(window)
 
 
-def show_message(title, heading, message, kind, xid="", icons=()):
-    """Show a message. The first available name in icons replaces the usual icon."""
-    dialog = Gtk.MessageDialog(
-        message_type=kind,
-        buttons=Gtk.ButtonsType.CLOSE,
-        text=heading,
-        secondary_text=message,
-        title=title,
-    )
-    if icons:
-        icon = Gio.ThemedIcon.new_from_names(icons)
-        image = Gtk.Image.new_from_gicon(icon, Gtk.IconSize.DIALOG)
-        image.set_valign(Gtk.Align.START)  # As GTK places its own icon.
-        image.show()
-        dialog.set_image(image)
+def run_message(dialog, xid):
     attach_to_window(dialog, xid)
     dialog.run()
     dialog.destroy()
 
 
-def show_success(title, heading, message, xid=""):
-    # A checkmark. Mint's themes have the first one, and GTK's own has the second.
-    icons = ["emblem-default", "emblem-ok-symbolic"]
-    show_message(title, heading, message, Gtk.MessageType.INFO, xid, icons)
+def show_success(title, heading, caution, xid=""):
+    """Say that something worked, with a caution below it."""
+    dialog = Gtk.MessageDialog(
+        message_type=Gtk.MessageType.OTHER,  # No large icon beside the text.
+        buttons=Gtk.ButtonsType.CLOSE,
+        text=heading,
+        secondary_text=caution,
+        title=title,
+    )
+    icon = Gtk.Image(
+        icon_name="dialog-warning",
+        icon_size=Gtk.IconSize.LARGE_TOOLBAR,
+        valign=Gtk.Align.CENTER,
+    )
+    # Some themes have a one-color icon, which takes the text color by default.
+    style = Gtk.CssProvider()
+    style.load_from_data(b"image { color: @warning_color; }")
+    icon.get_style_context().add_provider(
+        style, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+    )
+    # Put the icon beside GTK's own label, which keeps its native style.
+    area = dialog.get_message_area()
+    text = area.get_children()[1]
+    area.remove(text)
+    row = Gtk.Box(spacing=12, halign=Gtk.Align.CENTER)
+    row.add(icon)
+    row.add(text)
+    row.show_all()
+    area.add(row)
+    area.set_spacing(18)
+    area.set_margin_top(12)
+    run_message(dialog, xid)
 
 
 def show_error(title, heading, message, xid=""):
-    show_message(title, heading, message, Gtk.MessageType.ERROR, xid)
+    dialog = Gtk.MessageDialog(
+        message_type=Gtk.MessageType.ERROR,
+        buttons=Gtk.ButtonsType.CLOSE,
+        text=heading,
+        secondary_text=message,
+        title=title,
+    )
+    run_message(dialog, xid)
 
 
 class FormDialog(Gtk.Dialog):

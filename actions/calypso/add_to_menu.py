@@ -12,7 +12,7 @@ import tempfile
 import appimage
 import gi
 import menu_entry
-from dialogs import NO_PATH, FormDialog, attach_to_window, show_error, show_message, show_success
+from dialogs import NO_PATH, FormDialog, attach_to_window, show_error, show_success
 from make_executable import make_executable
 
 gi.require_version("XApp", "1.0")
@@ -205,11 +205,7 @@ def main():
     if dialog.needs_login:
         lines.append("This is your first one, so it will appear after you next log in.")
     lines += dialog.problems
-    message = "\n\n".join(lines)
-    if dialog.problems:
-        show_message(TITLE, heading, message, Gtk.MessageType.WARNING, xid)
-    else:
-        show_success(TITLE, heading, message, xid)
+    show_success(TITLE, heading, "\n\n".join(lines), xid)
     return 0
 
 
