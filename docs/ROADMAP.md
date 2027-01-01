@@ -8,8 +8,7 @@ choices are in [NEMO_ACTIONS.md](NEMO_ACTIONS.md).
 2. **Use what Nemo already has.** Nemo includes Make Link, Move To and Copy To,
    but hides them by default. Offer to turn them on, following the rules for
    native settings below. *Done.*
-3. **Simple file actions.** Make Executable, and Move into New Folder. *Built;
-   needs a check on a real Linux Mint desktop.*
+3. **Simple file actions.** Make Executable, and Move into New Folder. *Done.*
 4. **Menu organization.** Offer a Calypso submenu without disturbing a layout
    the user already has.
 5. **Inspect File.** A read-only window first. Permission changes and folder
