@@ -83,7 +83,9 @@ def unsquashfs(path, offset, *options, files=()):
             process.stdout.close()
             process.wait()
             timer.cancel()
-    return output if process.returncode == 0 else None
+    # It may have finished before it could be stopped, so check the size as well.
+    complete = process.returncode == 0 and len(output) <= SIZE_LIMIT
+    return output if complete else None
 
 
 def read_launcher(path, offset, names):

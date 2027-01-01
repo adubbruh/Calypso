@@ -11,7 +11,14 @@ import shutil
 import sys
 import threading
 
-from dialogs import NO_PATH, FormDialog, attach_to_window, show_error
+from dialogs import (
+    NO_PATH,
+    FormDialog,
+    attach_to_window,
+    display,
+    show_details,
+    show_error,
+)
 from gi.repository import Gio, GLib, Gtk, Pango
 
 TITLE = "Move into New Folder"
@@ -161,10 +168,6 @@ def move_items(paths, folder, cancellable, on_progress=lambda index, path: None)
 # Checking and describing
 
 
-def display(path):
-    return os.fsencode(path).decode("utf-8", "replace")
-
-
 def current_folder(paths):
     """Return the folder that holds all the items, or None if they differ."""
     parents = {os.path.dirname(path) for path in paths}
@@ -259,9 +262,7 @@ class MoveDialog(FormDialog):
             subject = f"“{display(os.path.basename(paths[0]))}”"
         else:
             subject = count(len(paths))
-        heading = self.label(f"Move {subject} into a new folder")
-        heading.set_margin_bottom(6)
-        self.form.attach(heading, 0, 0, 2, 1)
+        self.add_heading(f"Move {subject} into a new folder")
 
         self.name = Gtk.Entry(
             activates_default=True, hexpand=True, truncate_multiline=True
@@ -384,33 +385,6 @@ class MoveDialog(FormDialog):
         self.progress.set_text(f"Moving {index + 1} of {total}: {name}")
 
 
-def show_outcome(outcome, xid):
-    heading, text = describe(outcome)
-    dialog = Gtk.MessageDialog(
-        message_type=Gtk.MessageType.WARNING,
-        buttons=Gtk.ButtonsType.CLOSE,
-        text=f"<b>{heading}</b>",
-        use_markup=True,
-        title=TITLE,
-    )
-    details = Gtk.Label(
-        label=text, xalign=0, selectable=True, wrap=True, width_chars=50
-    )
-    details.set_can_focus(False)
-    details.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
-    if text.count("\n") > 15:
-        details = Gtk.ScrolledWindow(
-            child=details,
-            hscrollbar_policy=Gtk.PolicyType.NEVER,
-            min_content_height=300,
-        )
-    dialog.get_message_area().add(details)
-    details.show_all()
-    attach_to_window(dialog, xid)
-    dialog.run()
-    dialog.destroy()
-
-
 def main():
     xid, paths = (sys.argv[1:2] or [""])[0], sys.argv[2:]
     if not Gtk.init_check(sys.argv[:1])[0]:
@@ -428,7 +402,7 @@ def main():
         show_error(TITLE, "The move did not finish", dialog.error, xid)
         return 1
     if dialog.outcome and not dialog.outcome.complete:
-        show_outcome(dialog.outcome, xid)
+        show_details(TITLE, *describe(dialog.outcome), xid)
         return 1
     return 0
 

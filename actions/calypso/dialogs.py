@@ -1,5 +1,7 @@
 """Windows and messages shared by Calypso's actions. Installed by Calypso."""
 
+import os
+
 import gi
 
 gi.require_version("Gdk", "3.0")
@@ -77,6 +79,35 @@ def show_error(title, heading, message, xid=""):
     run_message(dialog, xid)
 
 
+def display(path):
+    return os.fsencode(path).decode("utf-8", "replace")
+
+
+def show_details(title, heading, text, xid=""):
+    """Show a warning with text that may be long, such as a list of files."""
+    dialog = Gtk.MessageDialog(
+        message_type=Gtk.MessageType.WARNING,
+        buttons=Gtk.ButtonsType.CLOSE,
+        text=f"<b>{heading}</b>",
+        use_markup=True,
+        title=title,
+    )
+    details = Gtk.Label(
+        label=text, xalign=0, selectable=True, wrap=True, width_chars=50
+    )
+    details.set_can_focus(False)
+    details.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+    if text.count("\n") > 15:
+        details = Gtk.ScrolledWindow(
+            child=details,
+            hscrollbar_policy=Gtk.PolicyType.NEVER,
+            min_content_height=300,
+        )
+    dialog.get_message_area().add(details)
+    details.show_all()
+    run_message(dialog, xid)
+
+
 class FormDialog(Gtk.Dialog):
     """A form with Cancel, an action button that Enter presses, and a message."""
 
@@ -108,11 +139,20 @@ class FormDialog(Gtk.Dialog):
         label.get_style_context().add_class("dim-label")
         return label
 
+    def add_heading(self, text):
+        heading = self.label(text)
+        heading.set_margin_bottom(6)
+        self.form.attach(heading, 0, 0, 2, 1)
+
     def add_row(self, row, title, widget):
-        """Add a widget with its title, which may contain an underlined letter."""
+        """Add a widget with its title, which may contain an underlined letter.
+
+        The title follows the widget when that is shown or hidden.
+        """
         if title:
             label = Gtk.Label(label=title, use_underline=True, halign=Gtk.Align.END)
             label.set_mnemonic_widget(widget)
+            widget.bind_property("visible", label, "visible")
             self.form.attach(label, 0, row, 1, 1)
         self.form.attach(widget, 1, row, 1, 1)
 

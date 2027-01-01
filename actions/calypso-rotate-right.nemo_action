@@ -1,0 +1,11 @@
+# Installed by Calypso
+[Nemo Action]
+Name=Rotate Right
+Comment=Turn the image a quarter to the right
+Exec=<calypso/rotate_image.py right %X %F>
+Icon-Name=object-rotate-right-symbolic
+Selection=notnone
+# TIFF goes by file name, because camera RAW files also count as image/tiff.
+Extensions=.tif;.tiff;
+Mimetypes=image/jpeg;image/png;image/webp;image/bmp;image/gif;
+Quote=double

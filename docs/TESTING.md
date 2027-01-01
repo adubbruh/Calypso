@@ -6,7 +6,8 @@
 /usr/bin/python3 -m unittest discover tests
 ```
 
-These use a temporary folder and do not touch your Nemo setup.
+The image tests need Pillow (`python3-pil`), which Cinnamon includes. All tests use a
+temporary folder and do not touch your Nemo setup.
 
 ## Manual test on Linux Mint Cinnamon
 
@@ -85,6 +86,35 @@ is already installed another way, the suggested name is "Audacity (AppImage)".
 8. To clean up, delete the desktop shortcut,
    `~/.local/share/applications/calypso-*.desktop` and
    `~/.local/share/icons/calypso-*.png`.
+
+### Image Tools
+
+Use copies of photos, including a portrait photo from a phone. Save your current
+arrangement of actions first, if you have one:
+
+```bash
+cp ~/.config/nemo/actions-tree.json /tmp/actions-tree-before.json
+```
+
+1. Run `./install.sh` and press Enter at the **Image Tools** question. Right-click a
+   photo: the submenu should be there, and your other actions unchanged.
+2. Right-click a text file, then a photo and a text file together. The submenu should
+   not appear.
+3. **Rotate Right** a photo twice, quickly. It should be upside down. **Rotate Left**
+   twice brings it back. Open it in your image viewer to compare.
+4. Select several images and choose **Convert Image...**. New files should appear, with
+   the originals unchanged. Do it again: numbers are added to the names.
+5. Convert a PNG with transparency to JPEG. The dialog should offer a background color.
+6. **Resize Image...** the phone photo with a custom size. Changing the width should
+   change the height. The result should be upright, not stretched.
+7. Resize with **Remove metadata** ticked. In the new file's Properties, the Image tab
+   should show no camera or date.
+8. Convert an animated GIF. A message should explain why it cannot be done.
+9. Run `./uninstall.sh`. If you had an arrangement, it should be as before:
+
+```bash
+diff /tmp/actions-tree-before.json ~/.config/nemo/actions-tree.json
+```
 
 ### Nemo's built-in items
 

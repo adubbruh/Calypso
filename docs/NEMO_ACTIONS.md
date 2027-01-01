@@ -80,8 +80,8 @@ only their names, descriptions and the copy-path code were reviewed.
 | Analyze Folder Size | Properties counts total size, without a breakdown | Look for an existing tool first |
 | Add to Application Menu | Spice: `quick-desktop-entry@yfabrik` | Built, for AppImages |
 | Troubleshoot Launch | Nothing found | Build |
-| Rotate, Resize Image | The `nemo-image-converter` extension | Build. See [IMAGE_TOOLS.md](IMAGE_TOOLS.md) |
-| Convert Image | Spice: `convert-image-format@el-amine-404` | Build. See [IMAGE_TOOLS.md](IMAGE_TOOLS.md) |
+| Rotate, Resize Image | The `nemo-image-converter` extension | Built. See [IMAGE_TOOLS.md](IMAGE_TOOLS.md) |
+| Convert Image | Spice: `convert-image-format@el-amine-404` | Built. See [IMAGE_TOOLS.md](IMAGE_TOOLS.md) |
 
 The existing copy-path Spice was not reused because it needs `xclip` and passes
 file names through `bash -c`.

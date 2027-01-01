@@ -16,6 +16,7 @@ fi
 
 status=0
 /usr/bin/python3 "$root/lib/native_settings.py" restore || status=1
+/usr/bin/python3 "$root/lib/menu_layout.py" restore || status=1
 
 for file in "${files[@]}"; do
     [[ -e "$dest/$file" ]] || continue

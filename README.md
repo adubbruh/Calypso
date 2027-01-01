@@ -14,6 +14,13 @@ changes to Nemo itself, and never needs administrator rights to install.
 | Move into New Folder | Asks for a folder name, creates the folder and moves the selected items into it |
 | Make Executable | Allows a script, AppImage or other program to run. Shown only for such files, and only if they cannot run yet |
 | Add to Application Menu | Adds an AppImage to the application menu, with its name, icon and category filled in. Can also create a desktop shortcut |
+| Convert Image | Saves a copy as JPEG, PNG or WebP |
+| Resize Image | Saves a smaller or larger copy, keeping the proportions |
+| Rotate Left, Rotate Right | Turns the image itself by a quarter. Rotating back undoes it |
+
+The image actions appear only when everything selected is a JPEG, PNG, WebP, BMP, TIFF
+or GIF image. The installer offers to group them in an **Image Tools** submenu.
+Photo details such as date and location are kept, unless you tick **Remove metadata**.
 
 Move into New Folder never merges with or replaces anything that already exists.
 If some items cannot be moved, it lists which were moved and which were not. Nemo's
@@ -60,6 +67,10 @@ It then asks whether to show Nemo's hidden items. If you say yes, it saves how
 those settings were in `~/.local/state/calypso/`, so they can be put back. If you
 say no, nothing is changed, and it asks again the next time you run it.
 
+It also asks whether to group the image actions in a submenu. This adds one entry to
+`~/.config/nemo/actions-tree.json`, where Nemo keeps the arrangement of your actions.
+Close Nemo's Preferences window first, if it is open.
+
 ## Change what the menu shows
 
 Nemo's built-in items are under **Edit > Preferences > Context Menus**.
@@ -77,7 +88,7 @@ editing the installed files, which are replaced when you update.
 Keep the downloaded folder until then, because the script runs from it.
 
 This removes only the files listed above, and hides the built-in items again if
-Calypso was what showed them. Anything you changed yourself in the meantime stays
+Calypso was what showed them. It also removes the Image Tools submenu. Anything you changed yourself in the meantime stays
 as you set it. Application menu entries and desktop shortcuts you created also
 stay, and keep working. If you switched off or rearranged a
 Calypso action in Nemo, Nemo keeps that preference. It has no effect while

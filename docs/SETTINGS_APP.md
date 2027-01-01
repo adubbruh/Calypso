@@ -61,6 +61,9 @@ Submenus, order, custom labels and icons for actions are in
 - `actions/calypso/menu_entry.py` has no window of its own, so the application
   could use it to list, replace or remove the menu entries Calypso created. They
   contain `X-Calypso=true`.
+- `lib/menu_layout.py` adds and removes menu entries in the layout file by the rules
+  above. [IMAGE_TOOLS.md](IMAGE_TOOLS.md#for-calypso-settings) lists the image
+  behaviors that should become options.
 - Do not build anything else for the application in advance.
 
 ## Open questions

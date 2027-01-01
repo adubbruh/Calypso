@@ -1,6 +1,6 @@
-# Image Tools (proposed)
+# Image Tools
 
-**Status: proposed, not started.** Waiting for the decisions listed at the end.
+How the image actions work, and why.
 
 Findings are marked Tested, Source or Assumed, as in
 [NEMO_ACTIONS.md](NEMO_ACTIONS.md).
@@ -29,14 +29,16 @@ reviewed in detail.
 | GdkPixbuf | Cannot write WebP without another package, and keeps little metadata |
 | ImageMagick | An extra package. Turned transparent areas into their hidden color when converting PNG to JPEG, and split an animation into numbered files (Tested) |
 
-## Proposal
+## Design
 
-Build four Nemo Actions on Pillow, with the same dialog code as the other features.
-Reuse nothing from the extension. People who have it installed can keep it.
+Four Nemo Actions use Pillow, and the same dialog code as the other features. Nothing
+is reused from the extension. People who have it installed can keep it.
 
 - `calypso-convert-image`, `calypso-resize-image`, `calypso-rotate-left` and
   `calypso-rotate-right`, each shown only if every selected file is a supported image.
-- `images.py` does the image work and has no window, so it can be tested alone.
+- TIFF files are matched by file name, because camera RAW files also count as TIFF.
+  (Tested)
+- `images.py` does the image work and has no window.
 - `lib/menu_layout.py` edits Nemo's layout file, for the installer now and Calypso
   Settings later.
 
@@ -46,8 +48,9 @@ does not offer for Pillow, so they are left out.
 
 ### Dialogs
 
+- Both dialogs have a **Remove metadata** checkbox, off by default.
 - **Convert:** format, quality (JPEG and WebP only), and a background color, shown only
-  when an image with transparency becomes a JPEG. Images already in the chosen format
+  when an image that supports transparency becomes a JPEG. Images already in the chosen format
   are skipped, and the dialog says so.
 - **Resize:** up to 1280, 1920 or 2560 pixels on the longest side, a percentage, or a
   custom size with **Keep proportions** ticked. The first three never enlarge. With
@@ -55,21 +58,45 @@ does not offer for Pillow, so they are left out.
 - **Rotate:** no dialog. Nothing is shown unless it takes a while or something fails.
 - Several images show progress with a Stop button, and a list of any that failed.
 
-### Files and quality
+### Converting and resizing
 
-- **Originals are never changed.** New names are `photo.png`,
-  `photo (1600 × 1200).jpg` and `photo (rotated).jpg`. If one is taken, a number is
-  added. Each file is completed before it gets its final name.
-- **Orientation** is applied to the picture and the tag removed, so every program shows
-  it the same way.
-- **Kept:** EXIF data, including date and location, and the color profile. Pillow does
-  not keep XMP data, such as ratings from photo programs. (Tested)
-- **Rotating a JPEG** compresses it again, with the original's settings. The loss is
-  small, and the original remains.
-- **Left alone, with an explanation:** animations, because only the first frame would
-  remain, and PNGs with 16-bit color, because Pillow reduces them to 8-bit. Both can be
-  detected. (Tested)
-- Damaged files and very large images give their own message.
+- **New files.** Names are `photo.png` and `photo (1600 × 1200).jpg`. If one is taken, a
+  number is added. Each file is completed before it gets its final name.
+- **Orientation** is applied to the picture, so every program shows it the same way.
+
+### Rotating
+
+Rotating changes the file itself.
+
+| Format | Method | Loss |
+| --- | --- | --- |
+| JPEG, TIFF | Changes only the orientation setting. Everything else in the file stays the same | None |
+| PNG, BMP, GIF, lossless WebP | Rewrites the picture, and compares the result with it | None |
+| Other WebP | Compresses it again at high quality | Slight |
+
+- Programs that ignore the orientation setting show such a JPEG or TIFF unrotated.
+  Nemo's thumbnails follow it for JPEG. (Tested)
+- **The original is safe:** a complete copy is written next to it and checked, and then
+  takes its place in one step. A full drive or a damaged image leaves the original as
+  it was. (Tested) If another program changed the file meanwhile, its version is kept.
+- Two quick clicks are handled one after the other, so both count.
+- Permissions are kept. Files that are read-only are refused.
+
+### Metadata
+
+- **Kept:** date, camera, location, author and similar EXIF data, XMP data such as
+  ratings, PNG text, and the color profile.
+- **Updated to match the new image:** orientation and pixel size, in EXIF and XMP.
+- **Not copied** when converting or resizing: the small preview inside EXIF, which would
+  be out of date, and the older IPTC format.
+- **Remove metadata** leaves out everything except the color profile, which is needed
+  to show the right colors.
+
+### Images that are refused
+
+- Animations and files with several pages, because only the first would remain.
+- More than 8 bits per color, because Pillow would reduce it. Rotating such a TIFF works.
+- Camera RAW files, damaged files, and images over 250 megapixels.
 
 ## Image Tools submenu
 
@@ -83,27 +110,29 @@ action:
 
 Rules for changing the file:
 
-1. Ask first. Without the submenu, the four actions appear in the main menu.
+1. Ask first, with Yes as the default. Without the submenu, the four actions appear in the main menu.
 2. Add one submenu at the end. Leave everything else as it is, including entries
    Calypso does not recognize.
 3. Skip any of the four actions the user has already placed somewhere.
 4. If the file cannot be understood, leave it alone and say so.
-5. Keep a backup, and check that the file has not changed just before writing.
+5. Keep a copy of the earlier contents, and check that the file has not changed just before writing.
 6. Write in place, because Nemo does not notice a replaced file until it restarts.
 7. Record what was added. If the user later removes or changes the submenu, do not add
    it again.
-8. On uninstall, remove only Calypso's four entries, and the submenu if that leaves it
-   empty. Delete the file only if Calypso created it and nothing else is in it. Never
-   restore the backup automatically, because that would undo later changes.
+8. On uninstall, remove only the entries Calypso added, and the submenu if that leaves
+   it empty. If nothing else changed, the file returns to exactly what it was.
 
 **Remaining risk:** if Nemo's layout editor is open at the time, saving there writes
-back its older copy. (Source) The installer will say to close it first.
+back its older copy. (Source) The installer says to close it first.
 
-## Decisions needed
+## For Calypso Settings
 
-1. **Rotate: new file or change the original?** Proposed: a new file, as the milestone
-   asks. Many people expect rotating to change the photo itself, and copies can pile up.
-   It could become an option in Calypso Settings.
-2. **Location data:** proposed to keep it, as with a normal copy. The alternative is a
-   **Remove location and camera details** checkbox, useful before sharing.
-3. **Submenu default:** proposed that the installer asks, with Yes as the default.
+These are fixed for now, and kept in one place so that they can become options:
+
+| Behavior | Where |
+| --- | --- |
+| Rotating changes the original | `rotate()` in `images.py` |
+| Converting and resizing create new files, and their names | `convert()` and `resize()` in `images.py` |
+| Remove metadata is off | `add_metadata_checkbox()` in `image_batch.py` |
+| Default quality and sizes | The constants in `convert_image.py` and `resize_image.py` |
+| The submenu | `lib/menu_layout.py` |

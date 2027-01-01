@@ -1,0 +1,11 @@
+# Installed by Calypso
+[Nemo Action]
+Name=Rotate Left
+Comment=Turn the image a quarter to the left
+Exec=<calypso/rotate_image.py left %X %F>
+Icon-Name=object-rotate-left-symbolic
+Selection=notnone
+# TIFF goes by file name, because camera RAW files also count as image/tiff.
+Extensions=.tif;.tiff;
+Mimetypes=image/jpeg;image/png;image/webp;image/bmp;image/gif;
+Quote=double

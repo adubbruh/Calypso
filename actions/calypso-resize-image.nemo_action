@@ -1,0 +1,11 @@
+# Installed by Calypso
+[Nemo Action]
+Name=Resize Image...
+Comment=Save a smaller or larger copy
+Exec=<calypso/resize_image.py %X %F>
+Icon-Name=image-x-generic-symbolic
+Selection=notnone
+# TIFF goes by file name, because camera RAW files also count as image/tiff.
+Extensions=.tif;.tiff;
+Mimetypes=image/jpeg;image/png;image/webp;image/bmp;image/gif;
+Quote=double

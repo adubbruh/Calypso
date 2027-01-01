@@ -12,7 +12,7 @@ choices are in [NEMO_ACTIONS.md](NEMO_ACTIONS.md).
 4. **Add to Application Menu.** For AppImages first. *Done. Confirmed on Linux Mint
    with Audacity and LumiSync.*
 5. **Image Tools.** Convert Image, Resize Image, Rotate Left and Rotate Right, with an
-   optional Image Tools submenu. *Next. See the [proposal](IMAGE_TOOLS.md).*
+   optional Image Tools submenu. *Built. Not yet confirmed on Linux Mint. See [how it works](IMAGE_TOOLS.md).*
 6. **Troubleshoot Launch.** Explain why a program does not start.
 
 **Planned component: [Calypso Settings](SETTINGS_APP.md).** One graphical window
@@ -49,5 +49,7 @@ Application Menu for scripts and other programs.
   Shortcut" is still the preferred wording, because it is clearer to people new to
   Linux. Nemo's label cannot be changed by configuration, so this will be
   revisited later.
+- **Images:** rotating changes the original, as people expect. Converting and resizing
+  create new files. Metadata is kept unless the user removes it.
 - **Submenu:** Nemo has one layout file for all actions, and the user owns it.
   Calypso changes it only when asked.
