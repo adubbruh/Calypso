@@ -73,11 +73,16 @@ Close Nemo's Preferences window first, if it is open.
 
 ## Change what the menu shows
 
-Nemo's built-in items are under **Edit > Preferences > Context Menus**.
+Open **Calypso Settings** from the application menu. It lists Nemo's own items, actions
+and extensions together, and each has a switch. Changes appear the next time you
+right-click. Extensions are the exception: Nemo has to restart first, and the window
+offers that.
 
-For actions, open **Edit > Preferences > Plugins**. Actions can be switched off there, and the
-layout editor can rename them or arrange them in submenus. Use this rather than
-editing the installed files, which are replaced when you update.
+![Calypso Settings](docs/images/menu-items.png)
+
+To rename actions or arrange them in submenus, use Nemo's layout editor for now:
+**Edit > Preferences > Plugins**. Do not edit the installed files, because they are
+replaced when you update.
 
 ## Uninstall
 
@@ -87,7 +92,7 @@ editing the installed files, which are replaced when you update.
 
 Keep the downloaded folder until then, because the script runs from it.
 
-This removes only the files listed above, and hides the built-in items again if
+This removes only the files listed above and the Calypso Settings menu entry, and hides the built-in items again if
 the installer was what showed them. It also removes the Image Tools submenu. Anything
 you changed yourself in the meantime stays as you set it, and so do your Calypso
 preferences in `~/.config/calypso`. Application menu entries and desktop shortcuts you created also

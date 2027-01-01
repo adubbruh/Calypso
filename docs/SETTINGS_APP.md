@@ -1,9 +1,10 @@
 # Calypso Settings
 
-**Status: the architecture is agreed and the groundwork is built. There is no window
-yet.** The [Menu Items page](#menu-items-page) is waiting for approval. One window for managing Nemo's right-click
-menu. People should not need to know whether an item is built into Nemo, comes from
-Calypso, or belongs to an extension. The window can still say so as extra detail.
+**Status: the Menu Items page is built, and not yet confirmed on Linux Mint.**
+
+One window for managing Nemo's right-click menu. People should not need to know whether
+an item is built into Nemo, comes from Calypso, or belongs to an extension. The window
+can still say so as extra detail.
 
 Findings are marked **Tested** (seen in Nemo 6.4.5), **Source** (read in its code) or
 **Assumed**.
@@ -118,7 +119,7 @@ for the submenu that the installer adds.
 | Put its code inside our window | Works in a test | Not meant for reuse, may change with any Nemo update, same side effects |
 | **Arrange page of our own (recommended)** | One consistent window, keeps unknown entries | The largest part of the work |
 
-Until our page exists, the window can open Nemo's editor.
+Until our page exists, use Nemo's editor: **Edit > Preferences > Plugins**.
 
 ## Window
 
@@ -127,32 +128,36 @@ Changes apply at once. Arranging can be undone.
 
 ### Menu Items page
 
-The pictures are mockups, made with the real list of items.
-
 ![The Menu Items page](images/menu-items.png)
 
-- **Groups by function:** Open and Run, Copy and Move, Create, Organize and Delete,
-  Images, Archives and Sharing, View and Details, Desktop, and Other. Empty groups are
-  hidden.
-- **One row per item,** with a switch. Unfamiliar items have a short description, and
-  obvious ones such as Copy do not. Renamed actions show the user's name for them.
-- **Items in two places,** such as Paste, have one switch for both. The arrow opens a
-  choice for each place. If only one is on, the row says which.
+- **Groups by function:** Open & Run, Copy & Move, Create, Organize & Delete, Image
+  Tools, Archives & Sharing, View & Details, Desktop, and Other. Empty groups are hidden.
+- **One row per item,** with a switch. Only items that are not self-explanatory have a
+  description. Renamed actions show the user's name for them.
+- **Items in two places,** such as Paste, have one switch for both, and an arrow to set
+  each place. When only one is on, the switch is lighter with its knob in the middle, and
+  the row says where the item is on. Clicking then turns it on everywhere.
 - **Search** also finds other words for the same thing, such as "shortcut" for Make Link.
+  Typing anywhere in the window starts a search.
 - **Show technical details** is off by default. It adds where an item comes from, and
   the name of its setting, file or extension.
 - **Extensions** look like other items. After one is changed, a bar at the bottom says
   that Nemo must restart. The button asks first, because restarting closes Nemo's windows.
+  The desktop is a separate program, so there the change appears after the next login.
+  (Source)
 
-![Technical details, an item in two places, and the restart bar](images/menu-items-details.png)
+![An item that is on in only one place, with technical details](images/menu-items-details.png)
+
+`calypso_settings.py` is the window with its sidebar, and `menu_items_page.py` is the
+page. To add a page, give it contents in `PAGES`.
 
 ## Steps
 
 Each can be tested on its own:
 
 1. **Groundwork.** Shared modules and saved preferences. *Built.*
-2. **Menu Items page.** Includes the window, its entry in the application menu, and a
-   button for Nemo's layout editor. *Design waiting for approval.*
+2. **Menu Items page.** Includes the window and its entry in the application menu.
+   *Built. Not yet confirmed on Linux Mint.*
 3. **Features page.** Rotate the original or a copy, default format, quality and size,
    and whether Remove metadata starts ticked.
 4. **Arrange page.**

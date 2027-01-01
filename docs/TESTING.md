@@ -6,8 +6,8 @@
 /usr/bin/python3 -m unittest discover tests
 ```
 
-The image tests need Pillow (`python3-pil`), which Cinnamon includes. All tests use a
-temporary folder and do not touch your Nemo setup.
+The tests for the settings window need a display, but show nothing. The image tests
+need Pillow (`python3-pil`), which Cinnamon includes. All tests use a temporary folder and do not touch your Nemo setup.
 
 ## Manual test on Linux Mint Cinnamon
 
@@ -115,6 +115,23 @@ cp ~/.config/nemo/actions-tree.json /tmp/actions-tree-before.json
 ```bash
 diff /tmp/actions-tree-before.json ~/.config/nemo/actions-tree.json
 ```
+
+### Calypso Settings
+
+1. Open **Calypso Settings** from the application menu. Opening it a second time should
+   show the same window.
+2. Turn **Duplicate** on and **Copy File Path** off, then right-click a file. Turn them
+   back.
+3. Click the arrow beside **Paste** and untick **In empty space**. The switch should
+   become lighter, with its knob in the middle. Check both menus in Nemo. One click on
+   the switch turns Paste on everywhere, and the next turns it off.
+4. Search for "shortcut", "zip" and "admin".
+5. With the window open, change an item under **Edit > Preferences > Context Menus** in
+   Nemo. The switch should follow.
+6. Turn an extension such as **Compress and Extract** off. A bar should offer to restart
+   Nemo. Restart it, check the menu, then turn the extension on again.
+7. Use only the keyboard: Tab, Space and Ctrl+F.
+8. Try a dark theme.
 
 ### Saved preferences
 

@@ -16,7 +16,7 @@ choices are in [NEMO_ACTIONS.md](NEMO_ACTIONS.md).
    See [how it works](IMAGE_TOOLS.md).*
 6. **Calypso Settings.** One graphical window for managing menu items, whether they come
    from Nemo, Calypso or an extension, along with submenus and feature preferences.
-   *In progress. The groundwork is built. See the [plan](SETTINGS_APP.md).*
+   *In progress. The Menu Items page is built. See the [plan](SETTINGS_APP.md).*
 7. **Troubleshoot Launch.** Explain why a program does not start.
 
 ## Postponed

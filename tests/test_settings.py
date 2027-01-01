@@ -167,13 +167,13 @@ class MenuItems(FolderCase):
         self.assertNotIn(LINK, hidden)
         self.assertEqual(len(hidden), 2)
 
-    def test_calypso_actions_have_a_group_and_description(self):
+    def test_calypso_actions_have_a_group_and_icon(self):
         items = self.actions(ACTIONS)
         self.assertEqual(len(items), 8)
         for item in items:
             self.assertEqual(item.origin, menu_items.CALYPSO)
             self.assertNotEqual(item.group, menu_items.OTHER)
-            self.assertTrue(item.description and item.icon)
+            self.assertTrue(item.icon)
 
     def test_turning_off_an_action_keeps_other_entries(self):
         plugins = self.settings.get(menu_items.PLUGINS)
@@ -222,6 +222,8 @@ class MenuItems(FolderCase):
         for text in ("link", "SHORTCUT", "file shortcut", "symlink", ""):
             self.assertTrue(link.matches(text), text)
         self.assertFalse(link.matches("link zebra"))
+        for text in ("copy & move", "copy and move"):
+            self.assertTrue(self.built_in("Cut").matches(text))
 
     def test_groups_keep_every_item(self):
         items = menu_items.built_in_items(self.settings) + self.actions(ACTIONS)

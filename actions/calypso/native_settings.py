@@ -143,7 +143,7 @@ def offer(settings, path):
         answer = ""
     if answer.strip().lower() in ("y", "yes"):
         show(settings, keys, path)
-        print("Done. You can change this in Nemo: Edit > Preferences > Context Menus.")
+        print("Done. You can change this in Calypso Settings.")
     else:
         print("Nothing was changed.")
 

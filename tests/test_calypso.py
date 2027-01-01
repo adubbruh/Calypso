@@ -61,6 +61,7 @@ class Installer(unittest.TestCase):
         self.config = Path(tmp.name) / "config"
         self.actions = self.data / "nemo/actions"
         self.actions.mkdir(parents=True)
+        (self.data / "applications").mkdir()
         (self.actions / "other.nemo_action").write_text("unrelated")
 
     def run_script(self, name, **env):
@@ -95,6 +96,22 @@ class Installer(unittest.TestCase):
             self.assertEqual(installed.read_bytes(), source.read_bytes())
         for _ in range(2):
             self.assertEqual(self.run_script("uninstall.sh").returncode, 0)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_menu_entry(self):
+        entry = self.data / "applications/calypso-settings.desktop"
+        self.run_script("install.sh")
+        command = Gio.DesktopAppInfo.new_from_filename(str(entry)).get_commandline()
+        program = GLib.shell_parse_argv(command)[1][0]
+        self.assertTrue(os.access(program, os.X_OK))
+        self.assertTrue(program.startswith(str(self.actions)))
+
+    def test_someone_elses_menu_entry_is_kept(self):
+        entry = self.data / "applications/calypso-settings.desktop"
+        entry.write_text("mine")
+        before = self.snapshot()
+        self.assertNotEqual(self.run_script("install.sh").returncode, 0)
+        self.run_script("uninstall.sh")
         self.assertEqual(self.snapshot(), before)
 
     def test_preferences_are_kept(self):

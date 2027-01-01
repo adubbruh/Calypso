@@ -6,6 +6,7 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 src="$root/actions"
 dest="${XDG_DATA_HOME:-$HOME/.local/share}/nemo/actions"
+entry="${XDG_DATA_HOME:-$HOME/.local/share}/applications/calypso-settings.desktop"
 cd "$src"
 files=(*.nemo_action calypso/*.py)
 
@@ -18,12 +19,12 @@ status=0
 /usr/bin/python3 "$src/calypso/native_settings.py" restore || status=1
 /usr/bin/python3 "$src/calypso/menu_layout.py" restore || status=1
 
-for file in "${files[@]}"; do
-    [[ -e "$dest/$file" ]] || continue
-    if grep -q "Installed by Calypso" "$dest/$file"; then
-        rm -- "$dest/$file"
+for path in "$entry" "${files[@]/#/$dest/}"; do
+    [[ -e "$path" ]] || continue
+    if grep -q "Installed by Calypso" "$path"; then
+        rm -- "$path"
     else
-        echo "Kept $dest/$file: it is not part of Calypso." >&2
+        echo "Kept $path: it is not part of Calypso." >&2
     fi
 done
 

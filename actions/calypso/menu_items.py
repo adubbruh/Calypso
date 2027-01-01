@@ -14,13 +14,13 @@ import menu_layout
 import native_settings
 from gi.repository import Gio, GLib
 
-OPEN = "Open and Run"
-COPY = "Copy and Move"
+OPEN = "Open & Run"
+COPY = "Copy & Move"
 CREATE = "Create"
-ORGANIZE = "Organize and Delete"
-IMAGES = "Images"
-ARCHIVES = "Archives and Sharing"
-VIEW = "View and Details"
+ORGANIZE = "Organize & Delete"
+IMAGES = "Image Tools"
+ARCHIVES = "Archives & Sharing"
+VIEW = "View & Details"
 DESKTOP = "Desktop"
 OTHER = "Other"
 GROUPS = (OPEN, COPY, CREATE, ORGANIZE, IMAGES, ARCHIVES, VIEW, DESKTOP, OTHER)
@@ -164,7 +164,7 @@ BUILT_IN = [
     (
         "Arrange Items",
         VIEW,
-        "Choose how icons are sorted",
+        "",
         "sort order",
         {SPACE: "iconview-menu-arrange-items"},
     ),
@@ -178,8 +178,8 @@ BUILT_IN = [
     (
         "Properties",
         VIEW,
-        "Size, dates, permissions and other details",
-        "info permissions",
+        "",
+        "info permissions size date",
         {FILES: "selection-menu-properties", SPACE: "background-menu-properties"},
     ),
     (
@@ -191,18 +191,23 @@ BUILT_IN = [
     ),
 ]
 
-# Only the group. Action files have their own names and descriptions.
-ACTION_GROUPS = {
-    "calypso-add-to-menu.nemo_action": CREATE,
-    "calypso-convert-image.nemo_action": IMAGES,
-    "calypso-copy-path.nemo_action": COPY,
-    "calypso-make-executable.nemo_action": OPEN,
-    "calypso-move-to-new-folder.nemo_action": COPY,
-    "calypso-resize-image.nemo_action": IMAGES,
-    "calypso-rotate-left.nemo_action": IMAGES,
-    "calypso-rotate-right.nemo_action": IMAGES,
-    "mount-archive.nemo_action": ARCHIVES,
-    "set-as-background.nemo_action": IMAGES,
+# Group and description. Action files have names and descriptions of their own, which
+# are used unless there is a better one here. Obvious actions have an empty one.
+KNOWN_ACTIONS = {
+    "90_new-launcher.nemo_action": (DESKTOP, "Add an icon that starts a program"),
+    "add-desklets.nemo_action": (DESKTOP, "Small tools that stay on the desktop"),
+    "calypso-add-to-menu.nemo_action": (CREATE, None),
+    "calypso-convert-image.nemo_action": (IMAGES, None),
+    "calypso-copy-path.nemo_action": (COPY, None),
+    "calypso-make-executable.nemo_action": (OPEN, None),
+    "calypso-move-to-new-folder.nemo_action": (COPY, None),
+    "calypso-resize-image.nemo_action": (IMAGES, None),
+    "calypso-rotate-left.nemo_action": (IMAGES, ""),
+    "calypso-rotate-right.nemo_action": (IMAGES, ""),
+    "change-background.nemo_action": (DESKTOP, ""),
+    "mount-archive.nemo_action": (ARCHIVES, "Open an archive without unpacking it"),
+    "set-as-background.nemo_action": (IMAGES, ""),
+    "set-resolution.nemo_action": (DESKTOP, ""),
 }
 
 # Name, group and description, by the name that the extension gives itself.
@@ -301,6 +306,7 @@ class Item:
     def matches(self, text):
         """Whether every word of a search is found."""
         known = " ".join((self.name, self.description, self.keywords, self.group))
+        known = known.replace("&", "and &")  # Either one finds a group.
         known = known.casefold()
         return all(word in known for word in text.casefold().split())
 
@@ -415,13 +421,14 @@ def action_items(settings, folders=None, labels=None):
         details = read_action(path)
         if details is None:
             continue
-        ours = name in ACTION_GROUPS and name.startswith("calypso-")
+        group, description = KNOWN_ACTIONS.get(name, (OTHER, None))
+        ours = name in KNOWN_ACTIONS and name.startswith("calypso-")
         place = SPACE if details["space"] else FILES
         items.append(
             Item(
                 labels.get(name) or details["name"],
-                DESKTOP if details["desktop"] else ACTION_GROUPS.get(name, OTHER),
-                details["description"],
+                DESKTOP if details["desktop"] else group,
+                details["description"] if description is None else description,
                 CALYPSO if ours else ACTION,
                 str(path),
                 {place: Listed(plugins, "disabled-actions", name)},
