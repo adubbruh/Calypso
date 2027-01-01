@@ -9,21 +9,22 @@ choices are in [NEMO_ACTIONS.md](NEMO_ACTIONS.md).
    but hides them by default. Offer to turn them on, following the rules for
    native settings below. *Done.*
 3. **Simple file actions.** Make Executable, and Move into New Folder. *Done.*
-4. **Add to Application Menu.** For AppImages first. *Done.*
-5. **Troubleshoot Launch.** Explain why a program does not start.
-6. **Image tools.** First decide between Mint's `nemo-image-converter` package
-   and new actions. Originals must never be overwritten without warning.
+4. **Add to Application Menu.** For AppImages first. *Done. Confirmed on Linux Mint
+   with Audacity and LumiSync.*
+5. **Image Tools.** Convert Image, Resize Image, Rotate Left and Rotate Right, with an
+   optional Image Tools submenu. *Next. See the [proposal](IMAGE_TOOLS.md).*
+6. **Troubleshoot Launch.** Explain why a program does not start.
 
 **Planned component: [Calypso Settings](SETTINGS_APP.md).** One graphical window
 for managing menu items, whether they come from Nemo, Calypso or an extension. Its
-place in the order is not set. Milestone 2 lays the groundwork by changing Nemo's
-settings in a way it can reuse.
+place in the order is not set. Milestones 2 and 5 lay the groundwork by changing
+Nemo's settings and layout in a way it can reuse.
 
 ## Postponed
 
 - **Inspect File,** indefinitely. Nemo's Properties window already covers much of
   it. This includes the permission changes and folder size planned with it.
-- **Submenu organization.** Until then, Nemo's own layout editor can arrange
+- **Submenu organization** beyond Image Tools. Until then, Nemo's own layout editor can arrange
   Calypso's actions in submenus.
 
 Optional later: Copy Terminal Path, Remove Executable Permission, and Add to
@@ -33,7 +34,7 @@ Application Menu for scripts and other programs.
 
 - **Expose before building.** Make existing Nemo features easy to find before
   writing replacements.
-- **Long-term goals.** Menu organization (now postponed), consistent wording and discoverability
+- **Long-term goals.** Menu organization, consistent wording and discoverability
   guide every milestone, even when a first version relies on Nemo's own labels.
 - **Native settings belong to the user.** When Calypso changes one, it must:
   - ask first, and leave settings that are already as wanted alone
